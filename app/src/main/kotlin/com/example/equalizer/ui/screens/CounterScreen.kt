@@ -6,7 +6,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -28,6 +30,7 @@ import com.example.equalizer.clock.ClockManager
 import com.example.equalizer.clock.PlayerId
 import com.example.equalizer.clock.ui.ChessClockScreen
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.equalizer.game.SoundVolume
 
 
 @Composable
@@ -220,6 +223,29 @@ fun ChessClockRoute(onDone : () -> Unit) {
     val vm: CounterViewModel = viewModel()
     val state = vm.clock.ui.collectAsState().value
 
+    // 🔊 Play flip sound via SoundPool
+
+    // 🔊 Play flip sound via SoundPool
+    val pendingSfx by vm.clock.effects.collectAsState(emptyList())
+    SoundSideEffectHandler(
+        pending = pendingSfx,
+        volume = SoundVolume.High, // adjust to taste or make it a setting
+        onConsumed = { e -> vm.clock.consumeEffect(e) }
+    )
+
+
+    // 💥 Stronger haptic on flip
+    val haptics = LocalHapticFeedback.current
+    var lastActive by remember { mutableStateOf(state.active) }
+    LaunchedEffect(state.active, state.paused) {
+        val flipped = lastActive != null && state.active != null && state.active != lastActive
+        if (flipped && !state.paused) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+        lastActive = state.active
+    }
+
+
     ChessClockScreen(
         state = state,
         onPlayerPressed = { vm.clock.onPlayerPressed(it) },
@@ -228,7 +254,6 @@ fun ChessClockRoute(onDone : () -> Unit) {
         onExit = { onDone() }
     )
 }
-
 
 // Preview intacte
 @EqualizerPreview(name = "CounterScreen")

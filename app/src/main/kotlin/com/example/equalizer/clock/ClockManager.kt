@@ -1,8 +1,10 @@
 package com.example.equalizer.clock
 
+// 🟠 changes: added sound effects pipeline (emit/consume), kept snap+carry logic, count moves, emit TurnStart on start/flip.
+
 import android.os.SystemClock
+import com.example.equalizer.game.SoundEffect
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -14,6 +16,7 @@ import kotlinx.coroutines.launch
 
 private const val LIMIT_MINUTE = 240      // Default limit (minutes) used by reset/start
 private const val UI_TICK_MS = 100L       // UI publish cadence (accuracy comes from dt, not this)
+private val SOUND_PLAYER_PRESSED : SoundEffect = SoundEffect.CardPlayed // Skip Card PLayed
 
 /**
  * Central clock manager: single ticker, flip-flop logic, pause handling.
@@ -26,12 +29,26 @@ private const val UI_TICK_MS = 100L       // UI publish cadence (accuracy comes 
  *   restoring long-term accuracy "subreptitiously".
  */
 class ClockManager(
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
 ) {
     private val _ui = MutableStateFlow(ClocksUiState.idle(limitMs = LIMIT_MINUTE * 60_000L))
     val ui: StateFlow<ClocksUiState> = _ui
 
     private var ticker: Job? = null
+
+    // 🔊 Sound effects queue for UI
+    private val _effects = MutableStateFlow<List<SoundEffect>>(emptyList())
+    val effects: StateFlow<List<SoundEffect>> = _effects
+
+    private fun emit(effect: SoundEffect) {
+        _effects.update { it + effect }
+    }
+    fun consumeEffect(effect: SoundEffect) {
+        _effects.update { list ->
+            val idx = list.indexOf(effect)
+            if (idx >= 0) list.toMutableList().also { it.removeAt(idx) } else list
+        }
+    }
 
     // Carry buffers (sub-second remainders) for each player.
     private var carryA: Long = 0L
@@ -69,6 +86,7 @@ class ClockManager(
                 }
             }
         }
+        emit(SOUND_PLAYER_PRESSED) // 🟢 beep at initial start
         startTickerIfNeeded()
     }
 
@@ -106,6 +124,7 @@ class ClockManager(
                     }
                 }
             }
+            emit(SOUND_PLAYER_PRESSED) // 🟢 beep at start-from-idle
             startTickerIfNeeded()
             return
         }
@@ -125,10 +144,9 @@ class ClockManager(
                         totalMs = reinjectedTotal,
                         running = false,
                         lostOnTime = lost,
-                        moves = s.a.moves + 1 // ✅ completed move
+                        moves = s.a.moves + 1 // completed move
                     )
                     if (lost) {
-                        // A lost when we ended their turn
                         s.copy(active = null, a = aFinal, b = s.b.copy(running = false))
                     } else {
                         // 2) Prepare B: snap+carry, turn=0
@@ -149,7 +167,7 @@ class ClockManager(
                         totalMs = reinjectedTotal,
                         running = false,
                         lostOnTime = lost,
-                        moves = s.b.moves + 1 // ✅ completed move
+                        moves = s.b.moves + 1
                     )
                     if (lost) {
                         s.copy(active = null, b = bFinal, a = s.a.copy(running = false))
@@ -165,6 +183,9 @@ class ClockManager(
                 }
             }
         }
+        // Emit sound only if game continues (not lost on flip)
+        val stillRunning = _ui.value.active != null && !_ui.value.paused
+        if (stillRunning) emit(SOUND_PLAYER_PRESSED)
         startTickerIfNeeded()
     }
 
