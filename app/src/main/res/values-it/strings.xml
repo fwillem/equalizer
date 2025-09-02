@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daring_to_challenge_the_gods">Pronti a sfidare Odino ?</string>
+    <string name="play">Gioca</string>
+    <string name="setup">Configurazione</string>
+    <string name="select_card_to_keep">Seleziona la carta da tenere…</string>
+    <string name="cancel">Annulla</string>
+    <string name="player_left">Giocatore uscito</string>
+    <string name="has_left_the_game">%1$s ha lasciato la partita.</string>
+    <string name="ok">OK</string>
+    <string name="quit_game">Vuoi uscire dalla partita ?</string>
+    <string name="do_you_really_want_to_quit">Vuoi davvero uscire ?</string>
+    <string name="yes">SÌ</string>
+    <string name="won_this_round">%1$s ha vinto questo turno !</string>
+    <string name="skip">Salta</string>
+    <string name="remove">Rimuovi</string>
+    <string name="done">Fatto</string>
+    <string name="winner">🏆  Vincitore%1$s: %2$s</string>
+    <string name="your_name">Il tuo nome</string>
+    <string name="edit">Modifica</string>
+    <string name="game_setup">Configurazione gioco</string>
+    <string name="players">Giocatori (%1$d) :</string>
+    <string name="add_AI_player">Aggiungi giocatore Bot	</string>
+    <string name="remove_player">Rimuovi giocatore</string>
+    <string name="debug_options">Opzioni debug</string>
+    <string name="disable_ai_autoplay">Disabilita autoplay IA</string>
+    <string name="display_ai_hands">Mostra mani IA</string>
+    <string name="point_limit">Limite punti</string>
+    <string name="copy_details">Copia dettagli</string>
+
+    <string name="tap_to_start">Tocca per iniziare…</string>
+    <string name="sort_mode">Modalità di ordinamento: %1$s</string>
+    <string name="quit">Esci</string>
+    <string name="locale_marker">Italiano</string>
+    <string name="playai">Gioca Bot	</string>
+    <string name="ping">🏓 Ping! 🏓</string>
+    <string name="add_remote_player">Aggiungi giocatore remoto	</string>
+    <string name="remote_player">Giocatore remoto</string>
+    <string name="game_over_congrats">Game Over....\n\n ... complimenti %1$s !!</string>
+    <string name="remote_human">Umano remoto</string>
+    <string name="human">Umano</string>
+    <string name="bot">Bot</string>
+    <string name="animations">Animazioni</string>
+    <string name="hint_player_skipped">%1$s ha passato il turno.</string>
+    <string name="hint_mat_discarded">Il tappeto è stato scartato. Tocca a %1$s.</string>
+    <string name="hint_cannot_beat">Non puoi battere quella!</string>
+    <string name="hint_must_play">Devi giocare una carta.</string>
+    <string name="hint_or_all_in"> (oppure vai all-in!)</string>
+    <string name="hint_can_play">Puoi giocare %1$d o %2$d carte.</string>
+    <string name="hint_you_kept">Hai tenuto %1$s.</string>
+    <string name="hint_player_kept">Il giocatore %1$s ha tenuto %2$s.</string>
+    <string name="banner_play">%1$s gioca</string>
+    <string name="play_online">Play Online</string>
+
+</resources>

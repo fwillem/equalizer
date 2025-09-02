@@ -1,0 +1,328 @@
+Structure du dossier pour le volume OneDrive
+Le numéro de série du volume est D4DF-CD93
+D:.
+|   link_to_github.txt
+|   Nido_Project_Instructions.docx
+|   project_overview.docx
+|   project_tree.txt
+|   
++---androidTest
+|   \---java
+|       \---com
+|           \---example
+|               \---nido
+|                       ExampleInstrumentedTest.kt
+|                       
++---main
+|   |   AndroidManifest.xml
+|   |   ic_launcher-playstore.png
+|   |   
+|   +---assets
+|   |       version.txt
+|   |       
+|   +---kotlin
+|   |   \---com
+|   |       \---example
+|   |           \---nido
+|   |               |   MainActivity.kt
+|   |               |   NidoApp.kt
+|   |               |   Spare
+|   |               |   
+|   |               +---data
+|   |               |   |   NidoPreferences.kt
+|   |               |   |   SavedPlayer.kt
+|   |               |   |   
+|   |               |   +---model
+|   |               |   |       Card.kt
+|   |               |   |       CardColor.kt
+|   |               |   |       CardResources.kt
+|   |               |   |       Combination.kt
+|   |               |   |       Hand.kt
+|   |               |   |       Player.kt
+|   |               |   |       PlayerType.kt
+|   |               |   |       
+|   |               |   \---repository
+|   |               |           CardRepository.kt
+|   |               |           DeckRepository.kt
+|   |               |           
+|   |               +---events
+|   |               |       AppDialogEvent.kt
+|   |               |       GameDialogEvent.kt
+|   |               |       UiEventBridge.kt
+|   |               |       
+|   |               +---game
+|   |               |   |   BannerMsg.kt
+|   |               |   |   FakeGameManager.kt
+|   |               |   |   GameEvents.kt
+|   |               |   |   GameManager.kt
+|   |               |   |   GameReducer.kt
+|   |               |   |   GameSideEffect.kt
+|   |               |   |   GameState.kt
+|   |               |   |   IGameActions.kt
+|   |               |   |   IGameManager.kt
+|   |               |   |   IGameStateProvider.kt
+|   |               |   |   LocalPlayer.kt
+|   |               |   |   MusicTrack.kt
+|   |               |   |   SoundEffect.kt
+|   |               |   |   TurnHintMsg.kt
+|   |               |   |   TurnInfo.kt
+|   |               |   |   
+|   |               |   +---ai
+|   |               |   |       AIPlayer.kt
+|   |               |   |       Heuristics.kt
+|   |               |   |       
+|   |               |   +---engine
+|   |               |   |       GameEventDispatcher.kt
+|   |               |   |       
+|   |               |   +---multiplayer
+|   |               |   |       MessageTypes.kt
+|   |               |   |       MultiPlayerSession.kt
+|   |               |   |       MultiplayerState.kt
+|   |               |   |       NetworkManager.kt
+|   |               |   |       RemotePlayer.kt
+|   |               |   |       RoomCoordinator.kt
+|   |               |   |       
+|   |               |   \---rules
+|   |               |           GameRules.kt
+|   |               |           MusicCommand.kt
+|   |               |           ScoringSystem.kt
+|   |               |           
+|   |               +---replay
+|   |               |       GameAction.kt
+|   |               |       GameRecorder.kt
+|   |               |       GameSession.kt
+|   |               |       
+|   |               +---ui
+|   |               |   |   LocalGameManager.kt
+|   |               |   |   Screen.kt
+|   |               |   |   
+|   |               |   +---components
+|   |               |   |       AITimerSelector.kt
+|   |               |   |       IconGallery.kt
+|   |               |   |       MusicSideEffectHandler.kt
+|   |               |   |       NidoScreenScaffold.kt
+|   |               |   |       NoticeHost.kt
+|   |               |   |       NumberStepper.kt
+|   |               |   |       NumberStepperPill.kt
+|   |               |   |       NumberWheelPicker.kt
+|   |               |   |       SoundSideEffectHandler.kt
+|   |               |   |       VersionLabel.kt
+|   |               |   |       
+|   |               |   +---dialogs
+|   |               |   |       BlueScreenOfDeath.kt
+|   |               |   |       CardSelectionDialog.kt
+|   |               |   |       GameEventDialogs.kt
+|   |               |   |       GameOverDialog.kt
+|   |               |   |       QuitGameDialog.kt
+|   |               |   |       RoundOverDialog.kt
+|   |               |   |       
+|   |               |   +---preview
+|   |               |   |       NidoPreview.kt
+|   |               |   |       
+|   |               |   +---screens
+|   |               |   |       LandingScreen.kt
+|   |               |   |       MainScreen.kt
+|   |               |   |       ScoreScreen.kt
+|   |               |   |       SetupScreen.kt
+|   |               |   |       SplashScreen.kt
+|   |               |   |       WaitingRoomScreen.kt
+|   |               |   |       
+|   |               |   +---theme
+|   |               |   |       Color.kt
+|   |               |   |       Theme.kt
+|   |               |   |       Type.kt
+|   |               |   |       
+|   |               |   \---views
+|   |               |           ActionButtonsView.kt
+|   |               |           CardDeckView.kt
+|   |               |           CardView.kt
+|   |               |           CombinationsView.kt
+|   |               |           CommentsView.kt
+|   |               |           DiscardPileView.kt
+|   |               |           HandView.kt
+|   |               |           HandViewDebugView.kt
+|   |               |           MatView.kt
+|   |               |           PlayerScoreView.kt
+|   |               |           PlayersRowView.kt
+|   |               |           TurnActionButtonView.kt
+|   |               |           
+|   |               +---utils
+|   |               |       Constants.kt
+|   |               |       Debug.kt
+|   |               |       LanguagePicker.kt
+|   |               |       LocaleUtils.kt
+|   |               |       RestartUtils.kt
+|   |               |       SortingUtils.kt
+|   |               |       TestData.kt
+|   |               |       TestIDE.kt
+|   |               |       Trace.kt
+|   |               |       
+|   |               \---viewmodel
+|   |                       FakeGameViewModelForPreview.kt
+|   |                       GameViewModel.kt
+|   |                       IGameViewModelPreview.kt
+|   |                       
+|   \---res
+|       +---drawable
+|       |       ic_launcher_background.xml
+|       |       ic_launcher_foreground.xml
+|       |       nido_logo.webp
+|       |       
+|       +---drawable-hdpi
+|       |       splash.png
+|       |       
+|       +---drawable-mdpi
+|       |       splash.png
+|       |       
+|       +---drawable-nodpi
+|       |   |   back_cover.png
+|       |   |   nido_card_b_1.png
+|       |   |   nido_card_b_2.png
+|       |   |   nido_card_b_3.png
+|       |   |   nido_card_b_4.png
+|       |   |   nido_card_b_5.png
+|       |   |   nido_card_b_6.png
+|       |   |   nido_card_b_7.png
+|       |   |   nido_card_b_8.png
+|       |   |   nido_card_b_9.png
+|       |   |   nido_card_g_1.png
+|       |   |   nido_card_g_2.png
+|       |   |   nido_card_g_3.png
+|       |   |   nido_card_g_4.png
+|       |   |   nido_card_g_5.png
+|       |   |   nido_card_g_6.png
+|       |   |   nido_card_g_7.png
+|       |   |   nido_card_g_8.png
+|       |   |   nido_card_g_9.png
+|       |   |   nido_card_m_1.png
+|       |   |   nido_card_m_2.png
+|       |   |   nido_card_m_3.png
+|       |   |   nido_card_m_4.png
+|       |   |   nido_card_m_5.png
+|       |   |   nido_card_m_6.png
+|       |   |   nido_card_m_7.png
+|       |   |   nido_card_m_8.png
+|       |   |   nido_card_m_9.png
+|       |   |   nido_card_o_1.png
+|       |   |   nido_card_o_2.png
+|       |   |   nido_card_o_3.png
+|       |   |   nido_card_o_4.png
+|       |   |   nido_card_o_5.png
+|       |   |   nido_card_o_6.png
+|       |   |   nido_card_o_7.png
+|       |   |   nido_card_o_8.png
+|       |   |   nido_card_o_9.png
+|       |   |   nido_card_p_1.png
+|       |   |   nido_card_p_2.png
+|       |   |   nido_card_p_3.png
+|       |   |   nido_card_p_4.png
+|       |   |   nido_card_p_5.png
+|       |   |   nido_card_p_6.png
+|       |   |   nido_card_p_7.png
+|       |   |   nido_card_p_8.png
+|       |   |   nido_card_p_9.png
+|       |   |   nido_card_r_1.png
+|       |   |   nido_card_r_2.png
+|       |   |   nido_card_r_3.png
+|       |   |   nido_card_r_4.png
+|       |   |   nido_card_r_5.png
+|       |   |   nido_card_r_6.png
+|       |   |   nido_card_r_7.png
+|       |   |   nido_card_r_8.png
+|       |   |   nido_card_r_9.png
+|       |   |   
+|       |   \---ResArchives
+|       +---drawable-xhdpi
+|       |       splash.png
+|       |       
+|       +---drawable-xxhdpi
+|       |       splash.png
+|       |       
+|       +---drawable-xxxhdpi
+|       |       splash.png
+|       |       
+|       +---mipmap-anydpi-v26
+|       |       ic_launcher.xml
+|       |       ic_launcher_round.xml
+|       |       
+|       +---mipmap-hdpi
+|       |       ic_launcher.webp
+|       |       ic_launcher_background.webp
+|       |       ic_launcher_foreground.webp
+|       |       ic_launcher_round.webp
+|       |       splash.png
+|       |       
+|       +---mipmap-mdpi
+|       |       ic_launcher.webp
+|       |       ic_launcher_background.webp
+|       |       ic_launcher_foreground.webp
+|       |       ic_launcher_round.webp
+|       |       splash.png
+|       |       
+|       +---mipmap-xhdpi
+|       |       ic_launcher.webp
+|       |       ic_launcher_background.webp
+|       |       ic_launcher_foreground.webp
+|       |       ic_launcher_round.webp
+|       |       splash.png
+|       |       
+|       +---mipmap-xxhdpi
+|       |       ic_launcher.webp
+|       |       ic_launcher_background.webp
+|       |       ic_launcher_foreground.webp
+|       |       ic_launcher_round.webp
+|       |       splash.png
+|       |       
+|       +---mipmap-xxxhdpi
+|       |       ic_launcher.webp
+|       |       ic_launcher_background.webp
+|       |       ic_launcher_foreground.webp
+|       |       ic_launcher_round.webp
+|       |       splash.png
+|       |       
+|       +---raw
+|       |       bgm_deep_house.mp3
+|       |       discard.mp3
+|       |       discard1.mp3
+|       |       error.mp3
+|       |       game_over.mp3
+|       |       game_over_lose.mp3
+|       |       gloop.mp3
+|       |       gloop2.mp3
+|       |       hum1.mp3
+|       |       hum2.mp3
+|       |       play.mp3
+|       |       round_over_lose.mp3
+|       |       round_over_win.mp3
+|       |       siren.wav
+|       |       skip.mp3
+|       |       start_game.mp3
+|       |       
+|       +---values
+|       |       colors.xml
+|       |       strings.xml
+|       |       themes.xml
+|       |       
+|       +---values-de
+|       |       strings.xml
+|       |       
+|       +---values-es
+|       |       strings.xml
+|       |       
+|       +---values-fr
+|       |       strings.xml
+|       |       
+|       +---values-it
+|       |       strings.xml
+|       |       
+|       \---xml
+|               backup_rules.xml
+|               data_extraction_rules.xml
+|               
+\---test
+    \---java
+        \---com
+            \---example
+                \---nido
+                        ExampleUnitTest.kt
+                        
