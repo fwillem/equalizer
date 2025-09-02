@@ -1,6 +1,7 @@
 package com.example.equalizer.clock
 
-// 🟠 changes: added sound effects pipeline (emit/consume), kept snap+carry logic, count moves, emit TurnStart on start/flip.
+// 🟠 changes: stats snapshot (start/pause tracking), sound effects pipeline kept, snap+carry logic kept,
+//             move counting kept, and a GameStats data class exposed for the dialog.
 
 import android.os.SystemClock
 import com.example.equalizer.game.SoundEffect
@@ -16,17 +17,15 @@ import kotlinx.coroutines.launch
 
 private const val LIMIT_MINUTE = 240      // Default limit (minutes) used by reset/start
 private const val UI_TICK_MS = 100L       // UI publish cadence (accuracy comes from dt, not this)
-private val SOUND_PLAYER_PRESSED : SoundEffect = SoundEffect.CardPlayed // Skip Card PLayed
-
+private val SOUND_PLAYER_PRESSED: SoundEffect = SoundEffect.CardPlayed // small click
+private val SOUND_PAUSE_ON : SoundEffect = SoundEffect.GameOverLose
+private val SOUND_PAUSE_OFF: SoundEffect = SoundEffect.CardPlayed
 /**
- * Central clock manager: single ticker, flip-flop logic, pause handling.
+ * Central clock manager: single ticker, flip-flop logic, pause handling, and session stats.
  *
- * Visual syncing strategy:
- * - When a player's turn (re)starts, we SNAP their total to the whole second (floor),
- *   remember the sub-second remainder into a small "carry" buffer, and start turn at 0ms.
- *   => No visual "catch-up" at the beginning of a turn.
- * - When a player's turn ENDS (flip) or they LOSE on time, we REINJECT the carry into their total,
- *   restoring long-term accuracy "subreptitiously".
+ * Visual syncing strategy (snap + carry):
+ * - On turn start: floor player's total to whole second, keep sub-second remainder in a carry, set turn=0.
+ * - On turn end: reinject carry into player's total (accuracy restored), increment moves.
  */
 class ClockManager(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
@@ -50,14 +49,22 @@ class ClockManager(
         }
     }
 
-    // Carry buffers (sub-second remainders) for each player.
+    // ---- snap+carry internal state ----
     private var carryA: Long = 0L
     private var carryB: Long = 0L
-
-    // Helper: floor a time to the previous whole second.
     private fun floorToSecond(ms: Long): Long = ms - (ms % 1000L)
 
+    // ---- session stats tracking ----
+    private var gameStartAtMs: Long? = null          // wall-clock (elapsedRealtime) at first move
+    private var pauseStartAtMs: Long? = null         // when we entered pause
+    private var accumulatedPauseMs: Long = 0L        // total pause time (excl. ongoing pause slice)
+
     /** Start immediately with a given limit and starting player. */
+    fun playSound(sound : SoundEffect) {
+        emit(sound)
+    }
+
+        /** Start immediately with a given limit and starting player. */
     fun start(limitMinutes: Int = LIMIT_MINUTE, start: PlayerId = PlayerId.A) {
         stopTicker()
         carryA = 0L
@@ -67,6 +74,8 @@ class ClockManager(
             start = start,
             paused = false
         )
+        // Start-of-session marker if not already set
+        if (gameStartAtMs == null) gameStartAtMs = SystemClock.elapsedRealtime()
         // Snap + carry for the starting player; turn starts at 0ms (no visual catch-up)
         _ui.update { s ->
             when (start) {
@@ -86,15 +95,14 @@ class ClockManager(
                 }
             }
         }
-        emit(SOUND_PLAYER_PRESSED) // 🟢 beep at initial start
+        emit(SOUND_PLAYER_PRESSED) // beep at initial start
         startTickerIfNeeded()
     }
 
     /**
      * Player pressed their button.
-     * - If idle (no active), start that player's clock: snap total, set carry, turn=0.
-     * - If active == player, flip to the other player:
-     *     reinject current player's carry into total (+1 move), then snap+carry next player's total and set turn=0.
+     * - If idle: start that player's clock (snap+carry + turn=0) and set session start time if null.
+     * - If active == player: flip to the other player (reinject carry, +1 move, snap+carry next).
      * - Ignore taps while paused/finished or on the wrong side.
      */
     fun onPlayerPressed(player: PlayerId) {
@@ -104,6 +112,7 @@ class ClockManager(
 
         // Idle → start
         if (cur.active == null) {
+            if (gameStartAtMs == null) gameStartAtMs = SystemClock.elapsedRealtime()
             _ui.update { s ->
                 when (player) {
                     PlayerId.A -> {
@@ -124,7 +133,7 @@ class ClockManager(
                     }
                 }
             }
-            emit(SOUND_PLAYER_PRESSED) // 🟢 beep at start-from-idle
+            emit(SOUND_PLAYER_PRESSED) // beep at start-from-idle
             startTickerIfNeeded()
             return
         }
@@ -136,7 +145,6 @@ class ClockManager(
         _ui.update { s ->
             when (player) {
                 PlayerId.A -> {
-                    // 1) Reinject A's carry into A's total (end of A's turn) and count the move
                     val reinjectedTotal = s.a.totalMs + carryA
                     carryA = 0L
                     val lost = reinjectedTotal >= s.limitMs
@@ -149,7 +157,6 @@ class ClockManager(
                     if (lost) {
                         s.copy(active = null, a = aFinal, b = s.b.copy(running = false))
                     } else {
-                        // 2) Prepare B: snap+carry, turn=0
                         carryB = s.b.totalMs % 1000L
                         val bStart = s.b.copy(
                             totalMs = floorToSecond(s.b.totalMs),
@@ -183,35 +190,42 @@ class ClockManager(
                 }
             }
         }
-        // Emit sound only if game continues (not lost on flip)
         val stillRunning = _ui.value.active != null && !_ui.value.paused
         if (stillRunning) emit(SOUND_PLAYER_PRESSED)
         startTickerIfNeeded()
     }
 
-    /** Toggle pause/resume. */
+    /** Toggle pause/resume (tracks pause time for stats). */
     fun pause() {
-        val now = _ui.value
-        if (!now.paused) {
+        val now = SystemClock.elapsedRealtime()
+        val cur = _ui.value
+        if (!cur.paused) {
+            // enter pause
+            emit(SOUND_PAUSE_ON)
+            pauseStartAtMs = now
             _ui.update { it.copy(paused = true, a = it.a.copy(running = false), b = it.b.copy(running = false)) }
             stopTicker()
         } else {
+            // exit pause
+            val started = pauseStartAtMs
+            if (started != null) {
+                accumulatedPauseMs += (now - started).coerceAtLeast(0L)
+                pauseStartAtMs = null
+            }
+            emit(SOUND_PAUSE_OFF)
             _ui.update { it.copy(paused = false) }
             startTickerIfNeeded()
         }
     }
 
-    /**
-     * Reset to idle:
-     * - Zero both clocks
-     * - No active player
-     * - Not paused
-     * Also clear carry buffers.
-     */
+    /** Reset to idle (clears carry + stats timers). */
     fun reset(limitMinutes: Int = LIMIT_MINUTE) {
         stopTicker()
         carryA = 0L
         carryB = 0L
+        gameStartAtMs = null
+        pauseStartAtMs = null
+        accumulatedPauseMs = 0L
         _ui.value = ClocksUiState.idle(limitMs = limitMinutes * 60_000L)
     }
 
@@ -252,7 +266,6 @@ class ClockManager(
                     val newTotal = s.a.totalMs + deltaMs
                     val newTurn  = s.a.turnMs  + deltaMs
                     val lost = newTotal >= s.limitMs
-                    // If A loses during their turn, reinject carryA before finishing (count the move too)
                     val finalTotal = if (lost) newTotal + carryA else newTotal
                     val finalMoves = if (lost) s.a.moves + 1 else s.a.moves
                     if (lost) carryA = 0L
@@ -290,4 +303,62 @@ class ClockManager(
         // Stop the ticker when inactive
         if (_ui.value.active == null) stopTicker()
     }
+
+    // ---- public stats snapshot for the dialog ----
+
+    /**
+     * Returns a snapshot of the current session stats. This does NOT mutate the UI state.
+     * - sinceFirstMoveMs: wall-clock since first move (includes pauses)
+     * - totalPausedMs: cumulative paused time
+     * - effectivePlayMs: sinceFirstMoveMs - totalPausedMs
+     * - a/b times: totals with carry of the *currently active* player included for accuracy
+     * - averages are on completed moves only (exclude current running turn)
+     */
+    fun snapshotStats(): GameStats {
+        val now = SystemClock.elapsedRealtime()
+        val start = gameStartAtMs
+        val wallSinceStart = if (start != null) (now - start).coerceAtLeast(0L) else 0L
+        val pausedMs = accumulatedPauseMs + (
+                if (_ui.value.paused && pauseStartAtMs != null)
+                    (now - pauseStartAtMs!!).coerceAtLeast(0L)
+                else 0L
+                )
+
+        val s = _ui.value
+        val aTotal = s.a.totalMs + if (s.active == PlayerId.A) carryA else 0L
+        val bTotal = s.b.totalMs + if (s.active == PlayerId.B) carryB else 0L
+
+        val aCompleted = aTotal - if (s.active == PlayerId.A) s.a.turnMs else 0L
+        val bCompleted = bTotal - if (s.active == PlayerId.B) s.b.turnMs else 0L
+
+        val aAvg = if (s.a.moves > 0) aCompleted / s.a.moves else 0L
+        val bAvg = if (s.b.moves > 0) bCompleted / s.b.moves else 0L
+
+        return GameStats(
+            sinceFirstMoveMs = wallSinceStart,
+            totalPausedMs = pausedMs,
+            effectivePlayMs = (wallSinceStart - pausedMs).coerceAtLeast(0L),
+            aPlayMs = aTotal,
+            bPlayMs = bTotal,
+            aMoves = s.a.moves,
+            bMoves = s.b.moves,
+            aAvgMs = aAvg,
+            bAvgMs = bAvg
+        )
+    }
+
+    companion object
 }
+
+/** Immutable snapshot used by the summary dialog. */
+data class GameStats(
+    val sinceFirstMoveMs: Long,
+    val totalPausedMs: Long,
+    val effectivePlayMs: Long,
+    val aPlayMs: Long,
+    val bPlayMs: Long,
+    val aMoves: Int,
+    val bMoves: Int,
+    val aAvgMs: Long,
+    val bAvgMs: Long
+)
