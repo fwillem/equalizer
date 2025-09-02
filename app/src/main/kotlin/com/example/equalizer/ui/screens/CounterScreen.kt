@@ -43,6 +43,8 @@ fun CounterScreen(
         "Lagertha" to "🛡", "Freydis" to "🔥", "Astrid" to "🌙"
     )
 
+    var clockManager = remember { ClockManager() }
+
     var selectedPlayers by rememberSaveable { mutableStateOf(initialPlayers) }
     var selectedPointLimit by rememberSaveable { mutableStateOf(initialPointLimit) }
     var displayAIsHands by rememberSaveable { mutableStateOf(debug.displayAIsHands) }
