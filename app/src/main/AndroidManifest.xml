@@ -17,9 +17,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
-            android:theme="@style/Theme.Nido"
-            android:screenOrientation="sensorLandscape"
-            tools:ignore="LockedOrientation">  <!-- optional: suppress the Lint warning -->
+            android:theme="@style/Theme.Nido">  <!-- optional: suppress the Lint warning -->
 
         <intent-filter>
             <action android:name="android.intent.action.MAIN" />

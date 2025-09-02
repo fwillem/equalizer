@@ -140,12 +140,7 @@ fun NidoApp(
                     },
                     initialPointLimit = viewModel.savedPointLimit.value,
                     debug = viewModel.savedDebug.value,
-                    onDone = { selectedPlayers, selectedPointLimit, debug ->
-
-
-                            currentRoute.value = AppScreen.Routes.LANDING
-                    },
-                    onCancel = { currentRoute.value = AppScreen.Routes.LANDING },
+                    onDone = { currentRoute.value = AppScreen.Routes.LANDING },
                     modifier = modifier.padding(innerPadding)
 
                 )

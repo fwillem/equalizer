@@ -27,6 +27,7 @@ import com.example.equalizer.R
 import com.example.equalizer.clock.ClockManager
 import com.example.equalizer.clock.PlayerId
 import com.example.equalizer.clock.ui.ChessClockScreen
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 
 @Composable
@@ -34,8 +35,7 @@ fun CounterScreen(
     initialPlayers: List<Player>,
     initialPointLimit: Int,
     debug: Debug,
-    onDone: (List<Player>, Int, Debug) -> Unit,
-    onCancel: () -> Unit,
+    onDone: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val aiPlayers = listOf(
@@ -43,7 +43,6 @@ fun CounterScreen(
         "Lagertha" to "🛡", "Freydis" to "🔥", "Astrid" to "🌙"
     )
 
-    var clockManager = remember { ClockManager() }
 
     var selectedPlayers by rememberSaveable { mutableStateOf(initialPlayers) }
     var selectedPointLimit by rememberSaveable { mutableStateOf(initialPointLimit) }
@@ -61,15 +60,22 @@ fun CounterScreen(
     val validStepsPointLimit = (Constants.GAME_MIN_POINT_LIMIT..Constants.GAME_MAX_POINT_LIMIT step stepSizePointLimit).toList()
 
     NidoScreenScaffold(
-        cardInnerPaddingVertical = 8.dp,
         maxContentWidth = 700.dp,
-        maxContentHeight = null
+        maxContentHeight = null,
+//        outerPaddingHorizontal = 16.dp,
+//    outerPaddingVertical= 16.dp,
+        outerPaddingHorizontal = 4.dp,
+        outerPaddingVertical= 4.dp,
+        cardInnerPaddingHorizontal = 4.dp,
+        cardInnerPaddingVertical= 4.dp,
     ) {
         Column(
             modifier = modifier
                 .fillMaxSize()
                 .padding(0.dp)
         ) {
+            /*
+
             // Centered headline
             Box(modifier = Modifier.fillMaxWidth()) {
                 Text(
@@ -78,8 +84,6 @@ fun CounterScreen(
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
 
             // Players line (inchangé)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -141,7 +145,9 @@ fun CounterScreen(
                 ) { Text(stringResource(R.string.remove_player)) }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+*/
+
+            ChessClockRoute(onDone)
 
             // Point Limit + Animations
             Row(
@@ -163,7 +169,6 @@ fun CounterScreen(
 
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
 
             // Debug options (inchangé sauf style)
             Row(
@@ -198,25 +203,7 @@ fun CounterScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Actions
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                Button(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
-                Button(
-                    onClick = {
-                        val newDebug = debug.copy(
-                            displayAIsHands = displayAIsHands,
-                            doNotAutoPlayerAI = aiDontAutoPlay,
-                            language = selectedLanguage,
-                            aiTimerDuration = aiTimerDuration // ms
-                        )
-                        onDone(selectedPlayers, selectedPointLimit, newDebug)
-                    },
-                    enabled = selectedPlayers.size >= 2
-                ) { Text(stringResource(R.string.done)) }
-            }
+
         }
         Row(modifier = Modifier.align(Alignment.BottomEnd)) {
             Spacer(modifier = Modifier.weight(1f))
@@ -226,15 +213,19 @@ fun CounterScreen(
 }
 
 // In your Screen / MainActivity content
+// In CounterScreen.kt (or ChessClockRoute)
+
 @Composable
-fun ChessClockRoute(clockManager: ClockManager) {
-    val state = clockManager.ui.collectAsState().value
+fun ChessClockRoute(onDone : () -> Unit) {
+    val vm: CounterViewModel = viewModel()
+    val state = vm.clock.ui.collectAsState().value
 
     ChessClockScreen(
         state = state,
-        onPlayerPressed = { who -> clockManager.onPlayerPressed(who) },
-        onReset = { clockManager.reset(limitMinutes = 30, start = PlayerId.A) },
-        onPause = { clockManager.pause() }
+        onPlayerPressed = { vm.clock.onPlayerPressed(it) },
+        onReset = { vm.clock.reset() },
+        onPause = { vm.clock.pause() },
+        onExit = { onDone() }
     )
 }
 
@@ -253,8 +244,7 @@ fun CounterScreenPreview() {
             ),
             initialPointLimit = GAME_DEFAULT_POINT_LIMIT,
             debug = Debug(displayAIsHands = true, doNotAutoPlayerAI = false),
-            onDone = { _, _, _ -> },
-            onCancel = {}
-        )
+            onDone = { },
+       )
     }
 }

@@ -1,70 +1,227 @@
 package com.example.equalizer.clock
 
 import android.os.SystemClock
-import kotlinx.coroutines.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
-class ClockManager( // you can also embed these fields directly in your GameManager
+private const val LIMIT_MINUTE = 240      // Default limit (minutes) used by reset/start
+private const val UI_TICK_MS = 100L       // UI publish cadence (accuracy comes from dt, not this)
+
+/**
+ * Central clock manager: single ticker, flip-flop logic, pause handling.
+ *
+ * Visual syncing strategy:
+ * - When a player's turn (re)starts, we SNAP their total to the whole second (floor),
+ *   remember the sub-second remainder into a small "carry" buffer, and start turn at 0ms.
+ *   => No visual "catch-up" at the beginning of a turn.
+ * - When a player's turn ENDS (flip) or they LOSE on time, we REINJECT the carry into their total,
+ *   restoring long-term accuracy "subreptitiously".
+ */
+class ClockManager(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 ) {
-
-    private val _ui = MutableStateFlow(ClocksUiState.initial(limitMs = 30L * 60_000L)) // 30 min default
+    private val _ui = MutableStateFlow(ClocksUiState.idle(limitMs = LIMIT_MINUTE * 60_000L))
     val ui: StateFlow<ClocksUiState> = _ui
 
     private var ticker: Job? = null
 
-    /** Start (or restart) clocks with a new limit and a starting player. */
-    fun start(limitMinutes: Int = 30, start: PlayerId = PlayerId.A) {
+    // Carry buffers (sub-second remainders) for each player.
+    private var carryA: Long = 0L
+    private var carryB: Long = 0L
+
+    // Helper: floor a time to the previous whole second.
+    private fun floorToSecond(ms: Long): Long = ms - (ms % 1000L)
+
+    /** Start immediately with a given limit and starting player. */
+    fun start(limitMinutes: Int = LIMIT_MINUTE, start: PlayerId = PlayerId.A) {
         stopTicker()
-        _ui.value = ClocksUiState.initial(limitMs = limitMinutes * 60_000L, start = start)
-        startTickerIfNeeded()
-    }
-
-    /** Player pressed their button → we flip to the other player. */
-    fun onPlayerPressed(player: PlayerId) {
-        val cur = _ui.value
-        if (cur.active == null || cur.a.lostOnTime || cur.b.lostOnTime) return // finished
-        if (cur.active != player) return // ignore accidental tap on the wrong side
-
-        val next = if (player == PlayerId.A) PlayerId.B else PlayerId.A
+        carryA = 0L
+        carryB = 0L
+        _ui.value = ClocksUiState.initial(
+            limitMs = limitMinutes * 60_000L,
+            start = start,
+            paused = false
+        )
+        // Snap + carry for the starting player; turn starts at 0ms (no visual catch-up)
         _ui.update { s ->
-            s.copy(
-                active = next,
-                a = s.a.copy(running = next == PlayerId.B, turnMs = if (next == PlayerId.A) 0 else s.a.turnMs),
-                b = s.b.copy(running = next == PlayerId.A, turnMs = if (next == PlayerId.B) 0 else s.b.turnMs),
-            )
+            when (start) {
+                PlayerId.A -> {
+                    carryA = s.a.totalMs % 1000L
+                    s.copy(
+                        a = s.a.copy(totalMs = floorToSecond(s.a.totalMs), turnMs = 0L),
+                        b = s.b
+                    )
+                }
+                PlayerId.B -> {
+                    carryB = s.b.totalMs % 1000L
+                    s.copy(
+                        a = s.a,
+                        b = s.b.copy(totalMs = floorToSecond(s.b.totalMs), turnMs = 0L)
+                    )
+                }
+            }
         }
         startTickerIfNeeded()
     }
 
-    fun pause() {
-        _ui.update { it.copy(active = null, a = it.a.copy(running = false), b = it.b.copy(running = false)) }
-        stopTicker()
+    /**
+     * Player pressed their button.
+     * - If idle (no active), start that player's clock: snap total, set carry, turn=0.
+     * - If active == player, flip to the other player:
+     *     reinject current player's carry into total (+1 move), then snap+carry next player's total and set turn=0.
+     * - Ignore taps while paused/finished or on the wrong side.
+     */
+    fun onPlayerPressed(player: PlayerId) {
+        val cur = _ui.value
+        if (cur.paused) return
+        if (cur.a.lostOnTime || cur.b.lostOnTime) return
+
+        // Idle → start
+        if (cur.active == null) {
+            _ui.update { s ->
+                when (player) {
+                    PlayerId.A -> {
+                        carryA = s.a.totalMs % 1000L
+                        s.copy(
+                            active = PlayerId.A,
+                            a = s.a.copy(running = true, totalMs = floorToSecond(s.a.totalMs), turnMs = 0L),
+                            b = s.b.copy(running = false)
+                        )
+                    }
+                    PlayerId.B -> {
+                        carryB = s.b.totalMs % 1000L
+                        s.copy(
+                            active = PlayerId.B,
+                            a = s.a.copy(running = false),
+                            b = s.b.copy(running = true, totalMs = floorToSecond(s.b.totalMs), turnMs = 0L)
+                        )
+                    }
+                }
+            }
+            startTickerIfNeeded()
+            return
+        }
+
+        // Wrong side tapped
+        if (cur.active != player) return
+
+        // Flip-flop
+        _ui.update { s ->
+            when (player) {
+                PlayerId.A -> {
+                    // 1) Reinject A's carry into A's total (end of A's turn) and count the move
+                    val reinjectedTotal = s.a.totalMs + carryA
+                    carryA = 0L
+                    val lost = reinjectedTotal >= s.limitMs
+                    val aFinal = s.a.copy(
+                        totalMs = reinjectedTotal,
+                        running = false,
+                        lostOnTime = lost,
+                        moves = s.a.moves + 1 // ✅ completed move
+                    )
+                    if (lost) {
+                        // A lost when we ended their turn
+                        s.copy(active = null, a = aFinal, b = s.b.copy(running = false))
+                    } else {
+                        // 2) Prepare B: snap+carry, turn=0
+                        carryB = s.b.totalMs % 1000L
+                        val bStart = s.b.copy(
+                            totalMs = floorToSecond(s.b.totalMs),
+                            turnMs = 0L,
+                            running = true
+                        )
+                        s.copy(active = PlayerId.B, a = aFinal, b = bStart)
+                    }
+                }
+                PlayerId.B -> {
+                    val reinjectedTotal = s.b.totalMs + carryB
+                    carryB = 0L
+                    val lost = reinjectedTotal >= s.limitMs
+                    val bFinal = s.b.copy(
+                        totalMs = reinjectedTotal,
+                        running = false,
+                        lostOnTime = lost,
+                        moves = s.b.moves + 1 // ✅ completed move
+                    )
+                    if (lost) {
+                        s.copy(active = null, b = bFinal, a = s.a.copy(running = false))
+                    } else {
+                        carryA = s.a.totalMs % 1000L
+                        val aStart = s.a.copy(
+                            totalMs = floorToSecond(s.a.totalMs),
+                            turnMs = 0L,
+                            running = true
+                        )
+                        s.copy(active = PlayerId.A, a = aStart, b = bFinal)
+                    }
+                }
+            }
+        }
+        startTickerIfNeeded()
     }
 
-    fun reset(limitMinutes: Int = 30, start: PlayerId = PlayerId.A) = start(limitMinutes, start)
+    /** Toggle pause/resume. */
+    fun pause() {
+        val now = _ui.value
+        if (!now.paused) {
+            _ui.update { it.copy(paused = true, a = it.a.copy(running = false), b = it.b.copy(running = false)) }
+            stopTicker()
+        } else {
+            _ui.update { it.copy(paused = false) }
+            startTickerIfNeeded()
+        }
+    }
+
+    /**
+     * Reset to idle:
+     * - Zero both clocks
+     * - No active player
+     * - Not paused
+     * Also clear carry buffers.
+     */
+    fun reset(limitMinutes: Int = LIMIT_MINUTE) {
+        stopTicker()
+        carryA = 0L
+        carryB = 0L
+        _ui.value = ClocksUiState.idle(limitMs = limitMinutes * 60_000L)
+    }
+
+    /** Backward-compatible overload; 'start' param now ignored. */
+    fun reset(limitMinutes: Int = LIMIT_MINUTE, @Suppress("UNUSED_PARAMETER") start: PlayerId = PlayerId.A) {
+        reset(limitMinutes)
+    }
 
     // ---- ticker ----
 
     private fun startTickerIfNeeded() {
         if (ticker?.isActive == true) return
-        if (_ui.value.active == null) return
+        val s = _ui.value
+        if (s.active == null || s.paused) return
 
         ticker = scope.launch {
             var last = SystemClock.elapsedRealtime()
-            while (isActive && _ui.value.active != null) {
+            while (isActive && _ui.value.active != null && !_ui.value.paused) {
                 val now = SystemClock.elapsedRealtime()
                 val dt = (now - last).coerceAtLeast(0L)
                 last = now
                 tick(dt)
-                delay(50) // 20 fps is smooth enough for UI, cheap for CPU
+                delay(UI_TICK_MS) // UI rhythm; precision comes from dt integration
             }
         }
     }
 
-    private fun stopTicker() { ticker?.cancel(); ticker = null }
+    private fun stopTicker() {
+        ticker?.cancel()
+        ticker = null
+    }
 
     /** Apply delta time to the active player's total & turn; stop if limit exceeded. */
     private fun tick(deltaMs: Long) {
@@ -72,27 +229,44 @@ class ClockManager( // you can also embed these fields directly in your GameMana
             when (s.active) {
                 PlayerId.A -> {
                     val newTotal = s.a.totalMs + deltaMs
-                    val newTurn  = s.a.turnMs + deltaMs
+                    val newTurn  = s.a.turnMs  + deltaMs
                     val lost = newTotal >= s.limitMs
-                    val newA = s.a.copy(totalMs = newTotal, turnMs = newTurn, running = !lost, lostOnTime = lost)
-                    if (lost) {
-                        s.copy(active = null, a = newA, b = s.b.copy(running = false))
-                    } else s.copy(a = newA, b = s.b.copy(running = false))
+                    // If A loses during their turn, reinject carryA before finishing (count the move too)
+                    val finalTotal = if (lost) newTotal + carryA else newTotal
+                    val finalMoves = if (lost) s.a.moves + 1 else s.a.moves
+                    if (lost) carryA = 0L
+                    val newA = s.a.copy(
+                        totalMs = finalTotal,
+                        turnMs  = newTurn,
+                        running = !lost,
+                        lostOnTime = lost,
+                        moves = finalMoves
+                    )
+                    if (lost) s.copy(active = null, a = newA, b = s.b.copy(running = false))
+                    else s.copy(a = newA, b = s.b.copy(running = false))
                 }
                 PlayerId.B -> {
                     val newTotal = s.b.totalMs + deltaMs
-                    val newTurn  = s.b.turnMs + deltaMs
+                    val newTurn  = s.b.turnMs  + deltaMs
                     val lost = newTotal >= s.limitMs
-                    val newB = s.b.copy(totalMs = newTotal, turnMs = newTurn, running = !lost, lostOnTime = lost)
-                    if (lost) {
-                        s.copy(active = null, b = newB, a = s.a.copy(running = false))
-                    } else s.copy(b = newB, a = s.a.copy(running = false))
+                    val finalTotal = if (lost) newTotal + carryB else newTotal
+                    val finalMoves = if (lost) s.b.moves + 1 else s.b.moves
+                    if (lost) carryB = 0L
+                    val newB = s.b.copy(
+                        totalMs = finalTotal,
+                        turnMs  = newTurn,
+                        running = !lost,
+                        lostOnTime = lost,
+                        moves = finalMoves
+                    )
+                    if (lost) s.copy(active = null, b = newB, a = s.a.copy(running = false))
+                    else s.copy(b = newB, a = s.a.copy(running = false))
                 }
-                null -> s // paused/finished
+                null -> s // idle/paused/finished
             }
         }
 
-        // stop the ticker when inactive
+        // Stop the ticker when inactive
         if (_ui.value.active == null) stopTicker()
     }
 }

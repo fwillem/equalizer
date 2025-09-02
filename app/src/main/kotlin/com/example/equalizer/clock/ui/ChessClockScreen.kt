@@ -3,76 +3,158 @@ package com.example.equalizer.clock.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.equalizer.clock.*
+import com.example.equalizer.R
+import com.example.equalizer.clock.ClockState
+import com.example.equalizer.clock.ClocksUiState
+import com.example.equalizer.clock.PlayerId
+import com.example.equalizer.ui.preview.EqualizerPreview
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalView
+import android.view.SoundEffectConstants
+import androidx.compose.foundation.layout.Arrangement
 
+/**
+ * Dumb UI: two big clock cards + footer actions.
+ * The Pause/Resume button reflects [state.paused].
+ */
 @Composable
 fun ChessClockScreen(
     state: ClocksUiState,
     onPlayerPressed: (PlayerId) -> Unit,
     onReset: () -> Unit,
-    onPause: () -> Unit
+    onPause: () -> Unit,
+    onExit: () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
         ClockCard(
-            title = "Player A",
+            title = "Béa",
             clock = state.a,
             isActive = state.active == PlayerId.A,
+            paused = state.paused,
             onPress = { onPlayerPressed(PlayerId.A) },
             modifier = Modifier.weight(1f)
         )
 
         ClockCard(
-            title = "Player B",
+            title = "François",
             clock = state.b,
             isActive = state.active == PlayerId.B,
+            paused = state.paused,
             onPress = { onPlayerPressed(PlayerId.B) },
             modifier = Modifier.weight(1f)
         )
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onPause, modifier = Modifier.weight(1f)) { Text("Pause") }
+        // Bottom Button ROW
+        Row(
+            Modifier.fillMaxWidth().height(32.dp), // Added fixed height
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+
+        ) {
+            if (state.paused) {
+                Button(onClick = onPause, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    //Spacer(Modifier.width(8.dp))
+                   // Text("Resume")
+                }
+            } else {
+                Button(onClick = onPause, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Filled.Pause, contentDescription = null)
+                    // Spacer(Modifier.width(8.dp))
+                    // Text("Pause")
+                }
+            }
+
             Button(onClick = onReset, modifier = Modifier.weight(1f)) { Text("Reset") }
+
+            // Actions
+                Button(
+                    onClick = { onExit() },
+                    modifier = Modifier.weight(1f)
+                ) { Text(stringResource(R.string.done)) }
+            }
         }
+
+    // Haptics + system click sound on flip (A <-> B)
+    val haptic = LocalHapticFeedback.current
+    val view = LocalView.current
+    var lastActive = remember { mutableStateOf(state.active) }
+
+    LaunchedEffect(state.active) {
+        val old = lastActive.value
+        val new = state.active
+        // We only signal "flip" when both sides are non-null and different (no idle start)
+        if (old != null && new != null && old != new) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress) // short bump
+            view.playSoundEffect(SoundEffectConstants.CLICK)           // subtle system click
+        }
+        lastActive.value = new
     }
-}
+    }
+
 
 @Composable
 private fun ClockCard(
     title: String,
     clock: ClockState,
     isActive: Boolean,
+    paused: Boolean,
     onPress: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bg = if (clock.lostOnTime) MaterialTheme.colorScheme.errorContainer
-    else if (isActive) MaterialTheme.colorScheme.primaryContainer
-    else MaterialTheme.colorScheme.surfaceVariant
+    val bg = when {
+        clock.lostOnTime -> MaterialTheme.colorScheme.errorContainer
+//        isActive -> MaterialTheme.colorScheme.primaryContainer
+        isActive -> MaterialTheme.colorScheme.inversePrimary
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
 
     Surface(
         tonalElevation = if (isActive) 4.dp else 0.dp,
         modifier = modifier
             .fillMaxWidth()
-            .clickable(enabled = !clock.lostOnTime, onClick = onPress)
+            // Disable taps when paused or when the player already lost
+            .clickable(enabled = !clock.lostOnTime && !paused, onClick = onPress)
     ) {
         Column(
             Modifier
                 .background(bg)
-                .padding(16.dp)
+                .padding(4.dp)
                 .fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
 
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text( // current turn
                     text = formatMs(clock.turnMs),
                     fontSize = 40.sp,
@@ -80,14 +162,20 @@ private fun ClockCard(
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(6.dp))
-                Text( // total
-                    text = "Total: " + formatMs(clock.totalMs),
+
+                // 🆕 Summary line: Total, Moves, Average (avg on completed moves only)
+                val completedMs = clock.totalMs - if (clock.running) clock.turnMs else 0L
+                val avgMs = if (clock.moves > 0) completedMs / clock.moves else 0L
+
+                Text(
+                    text = "Total: ${formatMs(clock.totalMs)}  •  Moves: ${clock.moves}  •  Avg: ${formatMs(avgMs)}",
                     style = MaterialTheme.typography.labelLarge
                 )
             }
 
             val footer = when {
                 clock.lostOnTime -> "Lost on time"
+                paused -> "Paused"
                 isActive -> "Tap when your move is done"
                 else -> "Waiting…"
             }
@@ -103,4 +191,48 @@ private fun formatMs(ms: Long): String {
     val m = (total % 3600) / 60
     val s = total % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ClockCardPreview() {
+    ClockCard(
+        title = "Coco",
+        clock = ClockState(turnMs = 120000L, totalMs = 300000L, running = true, lostOnTime = false, moves = 5),
+        isActive = true,
+        paused = false,
+        onPress = {},
+        modifier = Modifier
+    )
+}
+
+@EqualizerPreview
+@Composable
+fun ClockCardEqualizerPreview() {
+    ClockCard(
+        title = "Coco",
+        clock = ClockState(turnMs = 120000L, totalMs = 300000L, running = true, lostOnTime = false, moves = 5),
+        isActive = true,
+        paused = false,
+        onPress = {},
+        modifier = Modifier
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ChessClockScreenPreview() {
+    ChessClockScreen(
+        state = ClocksUiState(
+            limitMs = 190000L,
+            a = ClockState(turnMs = 120000L, totalMs = 300000L, running = true,  lostOnTime = false, moves = 6),
+            b = ClockState(turnMs =  90000L, totalMs = 270000L, running = false, lostOnTime = false, moves = 5),
+            active = PlayerId.A,
+            paused = false
+        ),
+        onPlayerPressed = {},
+        onReset = {},
+        onPause = {},
+        onExit = {}
+    )
 }
