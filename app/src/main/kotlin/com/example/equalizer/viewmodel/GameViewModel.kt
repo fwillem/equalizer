@@ -3,6 +3,9 @@ package com.example.equalizer.game
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.equalizer.clock.PartyResult
+import com.example.equalizer.clock.toDebugListString
+import com.example.equalizer.clock.toDebugString
 import com.example.equalizer.data.SavedPlayer
 import com.example.equalizer.data.NidoPreferences
 import com.example.equalizer.data.model.Hand
@@ -28,6 +31,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app), IGameViewModelPre
 
     private val _savedDebug = MutableStateFlow(Debug())
     override val savedDebug: StateFlow<Debug> = _savedDebug
+
+    private val _savedPartyResults = MutableStateFlow<List<PartyResult>>(emptyList())
+    override val savedPartyResults: StateFlow<List<PartyResult>> = _savedPartyResults
 
     // Désormais, le ViewModel expose simplement l'état du GameManager
     override val gameState = GameManager.gameState
@@ -82,6 +88,21 @@ class GameViewModel(app: Application) : AndroidViewModel(app), IGameViewModelPre
             }
         }
 
+        viewModelScope.launch {
+            NidoPreferences.partyResultsFlow(context).collect { resultsOrNull ->
+                if (resultsOrNull == null) {
+                    TRACE(INFO) { "No party results found in DataStore. Starting empty." }
+                    _savedPartyResults.value = emptyList()
+                } else {
+                    TRACE(DEBUG) { "Loaded party results from DataStore: ${resultsOrNull.size}" }
+                    TRACE(VERBOSE) {resultsOrNull.toDebugListString()}
+
+                    _savedPartyResults.value = resultsOrNull
+                }
+            }
+        }
+
+
 
     }
 
@@ -91,6 +112,27 @@ class GameViewModel(app: Application) : AndroidViewModel(app), IGameViewModelPre
         viewModelScope.launch {
             NidoPreferences.setPlayers(context, players)
             TRACE(DEBUG) { "💾 Saved players: $players" }
+        }
+    }
+
+    override fun savePartyResults(partyResults: List<PartyResult>) {
+        _savedPartyResults.value = partyResults
+        viewModelScope.launch {
+            NidoPreferences.setPartyResults(context, partyResults)
+            TRACE(DEBUG) { "💾 Saved party results: $partyResults" }
+        }
+    }
+
+
+    override fun appendPartyResult(result: PartyResult) {
+        val newList = (_savedPartyResults.value + result)
+            .takeLast(Constants.MAX_PARTY_RESULTS)
+
+        _savedPartyResults.value = newList
+
+        viewModelScope.launch {
+            NidoPreferences.setPartyResults(context, newList)
+            TRACE(DEBUG) { "💾 Saved party result. Total=${newList.size}" }
         }
     }
 

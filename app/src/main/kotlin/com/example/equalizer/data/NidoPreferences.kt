@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.equalizer.clock.PartyResult
 import com.example.equalizer.utils.Constants.DATASTORE_NAME
 import com.example.equalizer.utils.Debug
 import com.example.equalizer.utils.TRACE
@@ -21,6 +22,8 @@ object NidoPreferences {
     private val PLAYERS_KEY = stringPreferencesKey("players_json")
     private val POINT_LIMIT_KEY = intPreferencesKey("point_limit")
     private val DEBUG_KEY = stringPreferencesKey("debug")
+    private val PARTY_RESULTS_KEY = stringPreferencesKey("party_results")
+
 
     // ----- Flow for Saved Players (nullable!) -----
     fun playersFlow(context: Context): Flow<List<SavedPlayer>?> =
@@ -71,7 +74,7 @@ object NidoPreferences {
         TRACE(DEBUG) { "Saved point limit to DataStore: $limit" }
     }
 
-    // ----- Flow Debug (nullable!) -----
+    // ----- Flow Debug (i.e. restore debug red from memory) (nullable!) -----
     fun debugFlow(context: Context): Flow<Debug?> =
         context.dataStore.data.map { prefs ->
             val json = prefs[DEBUG_KEY]
@@ -100,4 +103,34 @@ object NidoPreferences {
         }
         TRACE(DEBUG) { "Saved debug to DataStore: $debug" }
     }
+
+    // Flow party Results
+    fun partyResultsFlow(context: Context): Flow<List<PartyResult>?> =
+        context.dataStore.data.map { prefs ->
+            val json = prefs[PARTY_RESULTS_KEY]
+            if (json.isNullOrBlank()) {
+                TRACE(INFO) { "No party results found in DataStore (key missing or blank)" }
+                null
+            } else {
+                try {
+                    val partyResults = Json.decodeFromString<List<PartyResult>>(json)
+                    TRACE(DEBUG) { "Decoded party results from DataStore: $partyResults" }
+                    partyResults
+                } catch (e: Exception) {
+                    TRACE(ERROR) { "Failed to decode party results from DataStore: $e" }
+                    null
+                }
+            }
+        }
+
+
+
+            // ------- Save Party Results -------
+    suspend fun setPartyResults(context: Context, partyResults: List<PartyResult>) {
+        val json = Json.encodeToString(partyResults)
+        context.dataStore.edit { prefs ->
+            prefs[PARTY_RESULTS_KEY] = json
+        }
+    }
+
 }

@@ -69,6 +69,8 @@ object Constants {
 
     // APP CONSTANTS
     const val DATASTORE_NAME = "nido_preferences"
+    const val MAX_PARTY_RESULTS = 50
+
 
     // UID
 

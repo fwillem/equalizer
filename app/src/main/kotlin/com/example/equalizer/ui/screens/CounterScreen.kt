@@ -1,65 +1,51 @@
 package com.example.equalizer.ui.screens
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Divider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.equalizer.R
-import com.example.equalizer.clock.ClockManager
+import com.example.equalizer.clock.ClocksUiState
+import com.example.equalizer.clock.GameStats
+import com.example.equalizer.clock.PartyResult
 import com.example.equalizer.clock.PlayerId
 import com.example.equalizer.clock.ui.ChessClockScreen
+import com.example.equalizer.clock.ui.PartyResultsListDialog
 import com.example.equalizer.data.model.Player
-import com.example.equalizer.game.LocalPlayer
-import com.example.equalizer.game.SoundVolume
-import com.example.equalizer.game.ai.AIPlayer
-import com.example.equalizer.ui.components.*
-import com.example.equalizer.ui.preview.EqualizerPreview
-import com.example.equalizer.ui.theme.NidoTheme
-import com.example.equalizer.utils.Constants
-import com.example.equalizer.utils.Constants.GAME_DEFAULT_POINT_LIMIT
-import com.example.equalizer.utils.Constants.GAME_MIN_PLAYERS
-import com.example.equalizer.utils.Debug
-import com.example.equalizer.utils.LanguagePicker
-import java.util.UUID
 import com.example.equalizer.game.SoundEffect
+import com.example.equalizer.game.SoundVolume
+import com.example.equalizer.ui.components.NidoScreenScaffold
+import com.example.equalizer.ui.components.SoundSideEffectHandler
+import com.example.equalizer.ui.theme.NidoTheme
+import com.example.equalizer.utils.Debug
 
 @Composable
 fun CounterScreen(
-    initialPlayers: List<Player>,
-    initialPointLimit: Int,
-    debug: Debug,
-    onDone: () -> Unit,
+    partyResults: List<PartyResult>,
+    onDone: (PartyResult) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val aiPlayers = listOf(
-        "Thorstein" to "⚡", "Erik" to "🪓", "Bjorn" to "🐻",
-        "Lagertha" to "🛡", "Freydis" to "🔥", "Astrid" to "🌙"
-    )
 
-    var selectedPlayers by rememberSaveable { mutableStateOf(initialPlayers) }
-    var selectedPointLimit by rememberSaveable { mutableStateOf(initialPointLimit) }
-    var displayAIsHands by rememberSaveable { mutableStateOf(debug.displayAIsHands) }
-    var aiDontAutoPlay by rememberSaveable { mutableStateOf(debug.doNotAutoPlayerAI) }
-    var selectedLanguage by rememberSaveable { mutableStateOf(debug.language) }
 
-    // 🔄 Animations preset + durée (ms) synchronisée
-    var aiTimerPreset by rememberSaveable { mutableStateOf(AITimerPreset.fromDuration(debug.aiTimerDuration)) }
-    var aiTimerDuration by rememberSaveable { mutableStateOf(aiTimerPreset.durationMs) }
-
-    val context = LocalContext.current
-
-    val stepSizePointLimit = 5
-    val validStepsPointLimit = (Constants.GAME_MIN_POINT_LIMIT..Constants.GAME_MAX_POINT_LIMIT step stepSizePointLimit).toList()
 
     NidoScreenScaffold(
         maxContentWidth = 700.dp,
@@ -74,97 +60,22 @@ fun CounterScreen(
                 .fillMaxSize()
                 .padding(0.dp)
         ) {
-            /*
-            // Centered headline
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = context.getString(R.string.game_counter),
-                    style = MaterialTheme.typography.headlineMedium,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-            }
-
-            // Players line (inchangé)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.players, selectedPlayers.size), style = DEFAULT_TEXT_STYLE)
-                EditablePlayerName(
-                    name = selectedPlayers[0].name,
-                    onNameChange = { newName ->
-                        selectedPlayers = selectedPlayers.toMutableList().also {
-                            it[0] = it[0].copy(name = newName)
-                        }
-                    }
-                )
-                selectedPlayers.drop(1).forEach { player ->
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("${player.avatar} ${player.name}", fontSize = 18.sp)
-                }
-            }
-            */
-
-            ChessClockRoute(onDone)
-
-            // Point Limit + Animations
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Point Limit
-                Row(modifier = Modifier, verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.point_limit),
-                        style = DEFAULT_TEXT_STYLE,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            // Debug options (inchangé sauf style)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                LanguagePicker(
-                    selectedLanguage = selectedLanguage,
-                    onSelected = { selectedLanguage = it },
-                )
-
-                Spacer(Modifier.width(16.dp))
-                NumberStepperPill(
-                    value = selectedPointLimit,
-                    values = validStepsPointLimit,
-                    onValueChange = { selectedPointLimit = it },
-                    modifier = Modifier
-                        .widthIn(min = 56.dp, max = 120.dp)
-                        .height(40.dp),
-                    wrapAround = false
-                ) { v ->
-                    Text(
-                        text = v.toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        maxLines = 1
-                    )
-                }
+                ChessClockRoute(onDone = onDone, partyResults = partyResults)
             }
 
             Spacer(modifier = Modifier.height(16.dp))
         }
-        Row(modifier = Modifier.align(Alignment.BottomEnd)) {
-            Spacer(modifier = Modifier.weight(1f))
-            VersionLabel(modifier = Modifier.align(Alignment.CenterVertically), option = VersionOptions.TAG)
-        }
+
+
+
     }
-}
+
+
+
 
 // In CounterScreen.kt (route composable that hosts the screen + dialog)
 @Composable
-fun ChessClockRoute(onDone : () -> Unit) {
+fun ChessClockRoute(onDone: (PartyResult) -> Unit, partyResults: List<PartyResult>) {
     val vm: CounterViewModel = viewModel()
     val state = vm.clock.ui.collectAsState().value
 
@@ -194,6 +105,16 @@ fun ChessClockRoute(onDone : () -> Unit) {
     // 🆕 Reset dialog state
     var showReset by remember { mutableStateOf(false) }   // <--- NEW
 
+    // 🆕 History dialog state
+    var showHistory by remember { mutableStateOf(false) }
+
+    if (showHistory) {
+      PartyResultsListDialog(
+          results = partyResults,
+          onDismiss = { showHistory = false }
+      )
+    }
+
     // UI
     ChessClockScreen(
         state = state,
@@ -213,8 +134,37 @@ fun ChessClockRoute(onDone : () -> Unit) {
             onDismiss = { showSummary = false },
             onConfirm = {
                 showSummary = false
-                onDone()
-            }
+
+
+                val stats = summary!! // safe here
+                val result = PartyResult(
+                    partyDateMs = System.currentTimeMillis(),
+
+                    aPlayName = state.a.name ?: "Player A",
+                    bPlayName = state.b.name ?: "Player B",
+
+                    totalDuration = stats.sinceFirstMoveMs,
+                    pausesDuration = stats.totalPausedMs,
+                    effectivePlayDuration = stats.effectivePlayMs,
+
+                    aAvgMs = stats.aAvgMs,
+                    bAvgMs = stats.bAvgMs,
+
+                    aPlayMs = stats.aPlayMs,
+                    bPlayMs = stats.bPlayMs,
+
+                    aMoves = stats.aMoves,
+                    bMoves = stats.bMoves,
+
+                    winner = computeWinner(state, stats)
+                )
+
+
+
+
+                onDone(result)
+            },
+            onShowHistory = { showHistory = true }
         )
     }
 
@@ -239,19 +189,29 @@ private val SOUND_RESET : SoundEffect = SoundEffect.Skip
 private fun SummaryDialog(
     stats: com.example.equalizer.clock.GameStats,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit
+    onConfirm: () -> Unit,
+    onShowHistory: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Session summary") },
+        title = { Text("Game summary") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Total duration: ${formatMs(stats.sinceFirstMoveMs)}")
                 Text("Paused: ${formatMs(stats.totalPausedMs)}")
                 Text("Effective play: ${formatMs(stats.effectivePlayMs)}")
                 Divider()
-                Text("Player A – time: ${formatMs(stats.aPlayMs)}, moves: ${stats.aMoves}, avg: ${formatMs(stats.aAvgMs)}")
-                Text("Player B – time: ${formatMs(stats.bPlayMs)}, moves: ${stats.bMoves}, avg: ${formatMs(stats.bAvgMs)}")
+                Text("${stats.aName} – time: ${formatMs(stats.aPlayMs)}, moves: ${stats.aMoves}, avg: ${formatMs(stats.aAvgMs)}")
+                Text("${stats.bName} – time: ${formatMs(stats.bPlayMs)}, moves: ${stats.bMoves}, avg: ${formatMs(stats.bAvgMs)}")
+                
+                Spacer(modifier = Modifier.height(8.dp))
+                // History Button
+                TextButton(
+                     onClick = onShowHistory,
+                     modifier = Modifier.align(Alignment.End)
+                ) {
+                   Text("View History") 
+                }
             }
         },
         confirmButton = {
@@ -288,4 +248,39 @@ private fun formatMs(ms: Long): String {
     val m = (total % 3600) / 60
     val s = total % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
+}
+
+
+private fun computeWinner(state: ClocksUiState, stats: GameStats): PlayerId {
+    // If someone lost on time, the other wins.
+    if (state.a.lostOnTime) return PlayerId.B
+    if (state.b.lostOnTime) return PlayerId.A
+
+    // Otherwise pick the one with lower total time (more remaining).
+    return if (stats.aPlayMs <= stats.bPlayMs) PlayerId.A else PlayerId.B
+}
+
+@Preview
+@Composable
+private fun SummaryDialogPreview() {
+    NidoTheme {
+        SummaryDialog(
+            stats = GameStats(
+                sinceFirstMoveMs = 123456L,
+                totalPausedMs = 12345L,
+                effectivePlayMs = 111111L,
+                aPlayMs = 50000L,
+                bPlayMs = 61111L,
+                aMoves = 10,
+                bMoves = 12,
+                aAvgMs = 5000L,
+                bAvgMs = 5092L,
+                aName = "Player A",
+                bName = "Player B"
+            ),
+            onDismiss = {},
+            onConfirm = {},
+            onShowHistory = {}
+        )
+    }
 }

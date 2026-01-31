@@ -31,7 +31,7 @@ import com.example.equalizer.ui.screens.CounterScreen
 import com.example.equalizer.ui.screens.LandingScreen
 import com.example.equalizer.ui.screens.MainScreen
 import com.example.equalizer.ui.screens.ScoreScreen
-import com.example.equalizer.ui.screens.SetupScreen
+import com.example.equalizer.ui.screens.HistoryScreen
 import com.example.equalizer.ui.screens.SplashScreen
 import com.example.equalizer.utils.LocaleUtils
 import com.example.equalizer.utils.copyDebugReport
@@ -86,7 +86,8 @@ fun NidoApp(
                     currentRoute.value = AppScreen.Routes.GAME
                 },
                 onCounterScreen = {
-                    // Récupère la config locale (nom local, nombre d’IA, options) et lance le handshake symétrique
+
+                    // We shall Init the game here
 
                     currentRoute.value = AppScreen.Routes.COUNTER_SCREEN
 
@@ -97,31 +98,9 @@ fun NidoApp(
                 modifier = modifier.padding(innerPadding)
             )
 
-            AppScreen.Routes.SETUP -> SetupScreen(
-                initialPlayers = viewModel.savedPlayers.value.map {
-                    it.toPlayer(UUID.randomUUID().toString())
-                },
-                initialPointLimit = viewModel.savedPointLimit.value,
-                debug = viewModel.savedDebug.value,
-                onDone = { selectedPlayers, selectedPointLimit, debug ->
-
-                    // handle language change (hard restart if changed)
-                    val previousLang = viewModel.savedDebug.value.language
-                    val newLang = debug.language
-
-                    // persist settings
-                    viewModel.savePlayers(selectedPlayers.map { SavedPlayer.fromPlayer(it) })
-                    viewModel.savePointLimit(selectedPointLimit)
-                    viewModel.saveDebug(debug)
-
-                    if (newLang != previousLang && activity != null) {
-                        LocaleUtils.saveLanguage(activity, newLang)
-                        LocaleUtils.setAppLocaleAndHardRestart(activity, newLang)
-                    } else {
-                        currentRoute.value = AppScreen.Routes.LANDING
-                    }
-                },
-                onCancel = { currentRoute.value = AppScreen.Routes.LANDING },
+            AppScreen.Routes.SETUP -> HistoryScreen(
+                partyResults = viewModel.savedPartyResults.value,
+                onBack = { currentRoute.value = AppScreen.Routes.LANDING },
                 modifier = modifier.padding(innerPadding)
             )
 
@@ -134,13 +113,14 @@ fun NidoApp(
             )
 
             AppScreen.Routes.COUNTER_SCREEN -> {
+                val partyResults = viewModel.savedPartyResults.value
                 CounterScreen(
-                    initialPlayers = viewModel.savedPlayers.value.map {
-                        it.toPlayer(UUID.randomUUID().toString())
+                    partyResults = partyResults,
+
+                    onDone = { partyResult ->
+                        currentRoute.value = AppScreen.Routes.LANDING
+                        viewModel.savePartyResults(partyResults+partyResult)
                     },
-                    initialPointLimit = viewModel.savedPointLimit.value,
-                    debug = viewModel.savedDebug.value,
-                    onDone = { currentRoute.value = AppScreen.Routes.LANDING },
                     modifier = modifier.padding(innerPadding)
 
                 )

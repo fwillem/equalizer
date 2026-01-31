@@ -1,11 +1,12 @@
 package com.example.equalizer.clock
 
-// 🟠 changes: stats snapshot (start/pause tracking), sound effects pipeline kept, snap+carry logic kept,
-//             move counting kept, and a GameStats data class exposed for the dialog.
+// 🟠 changes: split initialization vs timer reset (names persist),
+//             default UI state is "blank" until initialize() is called.
 
 import android.os.SystemClock
 import com.example.equalizer.game.SoundEffect
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -17,19 +18,28 @@ import kotlinx.coroutines.launch
 
 private const val LIMIT_MINUTE = 240      // Default limit (minutes) used by reset/start
 private const val UI_TICK_MS = 100L       // UI publish cadence (accuracy comes from dt, not this)
+
 private val SOUND_PLAYER_PRESSED: SoundEffect = SoundEffect.CardPlayed // small click
-private val SOUND_PAUSE_ON : SoundEffect = SoundEffect.GameOverLose
+private val SOUND_PAUSE_ON: SoundEffect = SoundEffect.GameOverLose
 private val SOUND_PAUSE_OFF: SoundEffect = SoundEffect.CardPlayed
+
 /**
  * Central clock manager: single ticker, flip-flop logic, pause handling, and session stats.
  *
  * Visual syncing strategy (snap + carry):
  * - On turn start: floor player's total to whole second, keep sub-second remainder in a carry, set turn=0.
  * - On turn end: reinject carry into player's total (accuracy restored), increment moves.
+ *
+ * Design:
+ * - initialize(...) : sets names (and can set initial starter) once.
+ * - resetTimers(...) : resets timers/moves/flags but KEEP names.
  */
 class ClockManager(
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+    private val scope: CoroutineScope =
+        CoroutineScope(SupervisorJob() + Dispatchers.Default)
 ) {
+    // 🟠 changed: init state starts blank; names come from initialize(...)
+    private var initialized: Boolean = false
     private val _ui = MutableStateFlow(ClocksUiState.idle(limitMs = LIMIT_MINUTE * 60_000L))
     val ui: StateFlow<ClocksUiState> = _ui
 
@@ -42,11 +52,45 @@ class ClockManager(
     private fun emit(effect: SoundEffect) {
         _effects.update { it + effect }
     }
+
     fun consumeEffect(effect: SoundEffect) {
         _effects.update { list ->
             val idx = list.indexOf(effect)
             if (idx >= 0) list.toMutableList().also { it.removeAt(idx) } else list
         }
+    }
+
+    /**
+     * Initializes the clock structure the first time and sets player names.
+     * Does NOT start the ticker; user interaction/start() does.
+     *
+     * Policy: first call wins; subsequent calls are ignored.
+     */
+    fun initialize(
+        limitMinutes: Int = LIMIT_MINUTE,
+        aName: String,
+        bName: String,
+        start: PlayerId = PlayerId.A,
+    ) {
+        if (initialized) return
+
+        stopTicker()
+        carryA = 0L
+        carryB = 0L
+        gameStartAtMs = null
+        pauseStartAtMs = null
+        accumulatedPauseMs = 0L
+
+        // Requires ClockModels.kt: initial(..., aName, bName)
+        _ui.value = ClocksUiState.initial(
+            limitMs = limitMinutes * 60_000L,
+            start = start,
+            paused = false,
+            aName = aName,
+            bName = bName
+        )
+
+        initialized = true
     }
 
     // ---- snap+carry internal state ----
@@ -60,51 +104,50 @@ class ClockManager(
     private var accumulatedPauseMs: Long = 0L        // total pause time (excl. ongoing pause slice)
 
     /** Start immediately with a given limit and starting player. */
-    fun playSound(sound : SoundEffect) {
+    fun playSound(sound: SoundEffect) {
         emit(sound)
     }
 
-        /** Start immediately with a given limit and starting player. */
+    /** Start immediately with a given limit and starting player. */
     fun start(limitMinutes: Int = LIMIT_MINUTE, start: PlayerId = PlayerId.A) {
         stopTicker()
         carryA = 0L
         carryB = 0L
+
+        // Keep names (set by initialize) if present.
+        val cur = _ui.value
+        val aName = cur.a.name
+        val bName = cur.b.name
+
         _ui.value = ClocksUiState.initial(
             limitMs = limitMinutes * 60_000L,
             start = start,
-            paused = false
+            paused = false,
+            aName = aName,
+            bName = bName
         )
+
         // Start-of-session marker if not already set
         if (gameStartAtMs == null) gameStartAtMs = SystemClock.elapsedRealtime()
+
         // Snap + carry for the starting player; turn starts at 0ms (no visual catch-up)
         _ui.update { s ->
             when (start) {
                 PlayerId.A -> {
                     carryA = s.a.totalMs % 1000L
-                    s.copy(
-                        a = s.a.copy(totalMs = floorToSecond(s.a.totalMs), turnMs = 0L),
-                        b = s.b
-                    )
+                    s.copy(a = s.a.copy(totalMs = floorToSecond(s.a.totalMs), turnMs = 0L))
                 }
                 PlayerId.B -> {
                     carryB = s.b.totalMs % 1000L
-                    s.copy(
-                        a = s.a,
-                        b = s.b.copy(totalMs = floorToSecond(s.b.totalMs), turnMs = 0L)
-                    )
+                    s.copy(b = s.b.copy(totalMs = floorToSecond(s.b.totalMs), turnMs = 0L))
                 }
             }
         }
+
         emit(SOUND_PLAYER_PRESSED) // beep at initial start
         startTickerIfNeeded()
     }
 
-    /**
-     * Player pressed their button.
-     * - If idle: start that player's clock (snap+carry + turn=0) and set session start time if null.
-     * - If active == player: flip to the other player (reinject carry, +1 move, snap+carry next).
-     * - Ignore taps while paused/finished or on the wrong side.
-     */
     fun onPlayerPressed(player: PlayerId) {
         val cur = _ui.value
         if (cur.paused) return
@@ -119,7 +162,11 @@ class ClockManager(
                         carryA = s.a.totalMs % 1000L
                         s.copy(
                             active = PlayerId.A,
-                            a = s.a.copy(running = true, totalMs = floorToSecond(s.a.totalMs), turnMs = 0L),
+                            a = s.a.copy(
+                                running = true,
+                                totalMs = floorToSecond(s.a.totalMs),
+                                turnMs = 0L
+                            ),
                             b = s.b.copy(running = false)
                         )
                     }
@@ -128,12 +175,16 @@ class ClockManager(
                         s.copy(
                             active = PlayerId.B,
                             a = s.a.copy(running = false),
-                            b = s.b.copy(running = true, totalMs = floorToSecond(s.b.totalMs), turnMs = 0L)
+                            b = s.b.copy(
+                                running = true,
+                                totalMs = floorToSecond(s.b.totalMs),
+                                turnMs = 0L
+                            )
                         )
                     }
                 }
             }
-            emit(SOUND_PLAYER_PRESSED) // beep at start-from-idle
+            emit(SOUND_PLAYER_PRESSED)
             startTickerIfNeeded()
             return
         }
@@ -152,7 +203,7 @@ class ClockManager(
                         totalMs = reinjectedTotal,
                         running = false,
                         lostOnTime = lost,
-                        moves = s.a.moves + 1 // completed move
+                        moves = s.a.moves + 1
                     )
                     if (lost) {
                         s.copy(active = null, a = aFinal, b = s.b.copy(running = false))
@@ -190,6 +241,7 @@ class ClockManager(
                 }
             }
         }
+
         val stillRunning = _ui.value.active != null && !_ui.value.paused
         if (stillRunning) emit(SOUND_PLAYER_PRESSED)
         startTickerIfNeeded()
@@ -200,13 +252,17 @@ class ClockManager(
         val now = SystemClock.elapsedRealtime()
         val cur = _ui.value
         if (!cur.paused) {
-            // enter pause
             emit(SOUND_PAUSE_ON)
             pauseStartAtMs = now
-            _ui.update { it.copy(paused = true, a = it.a.copy(running = false), b = it.b.copy(running = false)) }
+            _ui.update {
+                it.copy(
+                    paused = true,
+                    a = it.a.copy(running = false),
+                    b = it.b.copy(running = false)
+                )
+            }
             stopTicker()
         } else {
-            // exit pause
             val started = pauseStartAtMs
             if (started != null) {
                 accumulatedPauseMs += (now - started).coerceAtLeast(0L)
@@ -218,20 +274,30 @@ class ClockManager(
         }
     }
 
-    /** Reset to idle (clears carry + stats timers). */
-    fun reset(limitMinutes: Int = LIMIT_MINUTE) {
+    /**
+     * Reset timers/moves/flags BUT keeps player names.
+     * Also clears carry + stats timers.
+     */
+    fun resetTimers(limitMinutes: Int = LIMIT_MINUTE) {
         stopTicker()
         carryA = 0L
         carryB = 0L
         gameStartAtMs = null
         pauseStartAtMs = null
         accumulatedPauseMs = 0L
-        _ui.value = ClocksUiState.idle(limitMs = limitMinutes * 60_000L)
+
+        // Uses helper from ClockModels.kt
+        _ui.value = ClocksUiState.resetTimers(
+            previous = _ui.value,
+            limitMs = limitMinutes * 60_000L
+        )
     }
 
-    /** Backward-compatible overload; 'start' param now ignored. */
+    /** Backward-compatible aliases. */
+    fun reset(limitMinutes: Int = LIMIT_MINUTE) = resetTimers(limitMinutes)
+
     fun reset(limitMinutes: Int = LIMIT_MINUTE, @Suppress("UNUSED_PARAMETER") start: PlayerId = PlayerId.A) {
-        reset(limitMinutes)
+        resetTimers(limitMinutes)
     }
 
     // ---- ticker ----
@@ -248,7 +314,7 @@ class ClockManager(
                 val dt = (now - last).coerceAtLeast(0L)
                 last = now
                 tick(dt)
-                delay(UI_TICK_MS) // UI rhythm; precision comes from dt integration
+                delay(UI_TICK_MS)
             }
         }
     }
@@ -264,14 +330,14 @@ class ClockManager(
             when (s.active) {
                 PlayerId.A -> {
                     val newTotal = s.a.totalMs + deltaMs
-                    val newTurn  = s.a.turnMs  + deltaMs
+                    val newTurn = s.a.turnMs + deltaMs
                     val lost = newTotal >= s.limitMs
                     val finalTotal = if (lost) newTotal + carryA else newTotal
                     val finalMoves = if (lost) s.a.moves + 1 else s.a.moves
                     if (lost) carryA = 0L
                     val newA = s.a.copy(
                         totalMs = finalTotal,
-                        turnMs  = newTurn,
+                        turnMs = newTurn,
                         running = !lost,
                         lostOnTime = lost,
                         moves = finalMoves
@@ -281,14 +347,14 @@ class ClockManager(
                 }
                 PlayerId.B -> {
                     val newTotal = s.b.totalMs + deltaMs
-                    val newTurn  = s.b.turnMs  + deltaMs
+                    val newTurn = s.b.turnMs + deltaMs
                     val lost = newTotal >= s.limitMs
                     val finalTotal = if (lost) newTotal + carryB else newTotal
                     val finalMoves = if (lost) s.b.moves + 1 else s.b.moves
                     if (lost) carryB = 0L
                     val newB = s.b.copy(
                         totalMs = finalTotal,
-                        turnMs  = newTurn,
+                        turnMs = newTurn,
                         running = !lost,
                         lostOnTime = lost,
                         moves = finalMoves
@@ -296,24 +362,13 @@ class ClockManager(
                     if (lost) s.copy(active = null, b = newB, a = s.a.copy(running = false))
                     else s.copy(b = newB, a = s.a.copy(running = false))
                 }
-                null -> s // idle/paused/finished
+                null -> s
             }
         }
 
-        // Stop the ticker when inactive
         if (_ui.value.active == null) stopTicker()
     }
 
-    // ---- public stats snapshot for the dialog ----
-
-    /**
-     * Returns a snapshot of the current session stats. This does NOT mutate the UI state.
-     * - sinceFirstMoveMs: wall-clock since first move (includes pauses)
-     * - totalPausedMs: cumulative paused time
-     * - effectivePlayMs: sinceFirstMoveMs - totalPausedMs
-     * - a/b times: totals with carry of the *currently active* player included for accuracy
-     * - averages are on completed moves only (exclude current running turn)
-     */
     fun snapshotStats(): GameStats {
         val now = SystemClock.elapsedRealtime()
         val start = gameStartAtMs
@@ -334,6 +389,10 @@ class ClockManager(
         val aAvg = if (s.a.moves > 0) aCompleted / s.a.moves else 0L
         val bAvg = if (s.b.moves > 0) bCompleted / s.b.moves else 0L
 
+        val aName = "TOTO"
+        val bName = "TATA"
+
+
         return GameStats(
             sinceFirstMoveMs = wallSinceStart,
             totalPausedMs = pausedMs,
@@ -343,7 +402,9 @@ class ClockManager(
             aMoves = s.a.moves,
             bMoves = s.b.moves,
             aAvgMs = aAvg,
-            bAvgMs = bAvg
+            bAvgMs = bAvg,
+            aName = s.a.name,
+            bName = s.b.name
         )
     }
 
@@ -360,5 +421,7 @@ data class GameStats(
     val aMoves: Int,
     val bMoves: Int,
     val aAvgMs: Long,
-    val bAvgMs: Long
+    val bAvgMs: Long,
+    val aName: String? = null,
+    val bName: String? = null,
 )

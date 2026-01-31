@@ -49,7 +49,6 @@ fun ChessClockScreen(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         ClockCard(
-            title = "Béa",
             clock = state.a,
             isActive = state.active == PlayerId.A,
             paused = state.paused,
@@ -58,7 +57,6 @@ fun ChessClockScreen(
         )
 
         ClockCard(
-            title = "François",
             clock = state.b,
             isActive = state.active == PlayerId.B,
             paused = state.paused,
@@ -117,12 +115,12 @@ fun ChessClockScreen(
 
 @Composable
 private fun ClockCard(
-    title: String,
     clock: ClockState,
     isActive: Boolean,
     paused: Boolean,
     onPress: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fallbackTitle: String = "John Doe",
 ) {
     val bg = when {
         clock.lostOnTime -> MaterialTheme.colorScheme.errorContainer
@@ -146,7 +144,7 @@ private fun ClockCard(
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                title,
+                text = clock.name ?: fallbackTitle,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -197,7 +195,7 @@ private fun formatMs(ms: Long): String {
 @Composable
 fun ClockCardPreview() {
     ClockCard(
-        title = "Coco",
+        fallbackTitle = "Coco",
         clock = ClockState(turnMs = 120000L, totalMs = 300000L, running = true, lostOnTime = false, moves = 5),
         isActive = true,
         paused = false,
@@ -210,7 +208,7 @@ fun ClockCardPreview() {
 @Composable
 fun ClockCardEqualizerPreview() {
     ClockCard(
-        title = "Coco",
+        fallbackTitle = "Coco",
         clock = ClockState(turnMs = 120000L, totalMs = 300000L, running = true, lostOnTime = false, moves = 5),
         isActive = true,
         paused = false,

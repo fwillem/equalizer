@@ -1,0 +1,347 @@
+package com.example.equalizer.clock.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.example.equalizer.R
+import com.example.equalizer.clock.PartyResult
+import com.example.equalizer.clock.PlayerId
+import java.text.SimpleDateFormat
+import java.util.*
+
+@Composable
+fun PartyResultsListDialog(
+    results: List<PartyResult>,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false) // Make it take up more space
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 4.dp
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                // Header
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Game History",
+                        style = MaterialTheme.typography.headlineMedium
+                    )
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.Close, contentDescription = "Close")
+                    }
+                }
+
+                Divider()
+
+                PartyResultsListContent(results = results)
+            }
+        }
+    }
+}
+
+@Composable
+fun PartyResultsListContent(
+    results: List<PartyResult>
+) {
+    if (results.isEmpty()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "No games recorded yet.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    } else {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(results.sortedByDescending { it.partyDateMs }) { result ->
+                PartyResultItem(result)
+            }
+        }
+    }
+}
+
+@Composable
+fun PartyResultItem(result: PartyResult) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp)
+        ) {
+            // Left Column: Date, Total, Winner Moves
+            Column(
+                modifier = Modifier.weight(0.35f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = formatDate(result.partyDateMs),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                
+                Text(
+                    text = "Total: ${formatDuration(result.effectivePlayDuration)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold
+                )
+
+                // Winner Moves (displayed here instead of under player)
+                 val winnerMoves = if (result.winner == PlayerId.A) result.aMoves else result.bMoves
+                 Text(
+                    text = "$winnerMoves moves",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Right Area: Players
+            Row(
+                 modifier = Modifier.weight(0.65f),
+                 horizontalArrangement = Arrangement.SpaceBetween,
+                 verticalAlignment = Alignment.CenterVertically
+            ) {
+                 // Player A
+                PlayerInfo(
+                    name = result.aPlayName,
+                    playTime = result.aPlayMs,
+                    avgTime = result.aAvgMs,
+                    isWinner = result.winner == PlayerId.A
+                )
+                
+                // Player B
+                PlayerInfo(
+                    name = result.bPlayName,
+                    playTime = result.bPlayMs,
+                    avgTime = result.bAvgMs,
+                    isWinner = result.winner == PlayerId.B
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun PlayerInfo(
+    name: String,
+    playTime: Long,
+    avgTime: Long,
+    isWinner: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Name + Winner Tag
+        Row(verticalAlignment = Alignment.CenterVertically) {
+             Text(
+                text = name,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (isWinner) FontWeight.Bold else FontWeight.Normal,
+                color = if (isWinner) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            )
+             if (isWinner) {
+                 Text(
+                    text = " (Winner)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+             }
+        }
+       
+        Spacer(modifier = Modifier.height(4.dp))
+
+        // Time Stats
+        Text(
+            text = "Time: ${formatDuration(playTime)}",
+            style = MaterialTheme.typography.bodySmall
+        )
+         Text(
+            text = "Avg: ${formatDuration(avgTime)}",
+            style = MaterialTheme.typography.bodySmall,
+             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+private fun formatDate(ms: Long): String {
+    val sdf = SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.getDefault())
+    return sdf.format(Date(ms))
+}
+
+private fun formatDuration(ms: Long): String {
+    val totalSeconds = ms / 1000
+    val m = totalSeconds / 60
+    val s = totalSeconds % 60
+    return "%02d:%02d".format(m, s)
+}
+
+@androidx.compose.ui.tooling.preview.Preview
+@Composable
+fun PartyResultItemPreview() {
+    MaterialTheme {
+        PartyResultItem(
+            result = PartyResult(
+                partyDateMs = System.currentTimeMillis(),
+                aPlayName = "Alice",
+                bPlayName = "Bob",
+                totalDuration = 300000,
+                pausesDuration = 0,
+                effectivePlayDuration = 300000,
+                aAvgMs = 5000,
+                bAvgMs = 6000,
+                aPlayMs = 140000,
+                bPlayMs = 160000,
+                aMoves = 30,
+                bMoves = 29,
+                winner = PlayerId.A
+            )
+        )
+    }
+}
+
+@androidx.compose.ui.tooling.preview.Preview
+@Composable
+fun PartyResultsListDialogPreview() {
+    val results = listOf(
+        PartyResult(
+            partyDateMs = System.currentTimeMillis() - 1000 * 60 * 60,
+            aPlayName = "Alice",
+            bPlayName = "Bob",
+            totalDuration = 300000,
+            pausesDuration = 0,
+            effectivePlayDuration = 300000,
+            aAvgMs = 5000,
+            bAvgMs = 6000,
+            aPlayMs = 140000,
+            bPlayMs = 160000,
+            aMoves = 30,
+            bMoves = 29,
+            winner = PlayerId.A
+        ),
+        PartyResult(
+            partyDateMs = System.currentTimeMillis() - 1000 * 60 * 60 * 25,
+            aPlayName = "Charlie",
+            bPlayName = "Dave",
+            totalDuration = 450000,
+            pausesDuration = 50000,
+            effectivePlayDuration = 400000,
+            aAvgMs = 7000,
+            bAvgMs = 6500,
+            aPlayMs = 210000,
+            bPlayMs = 190000,
+            aMoves = 40,
+            bMoves = 40,
+            winner = PlayerId.B
+        ),
+        PartyResult(
+            partyDateMs = System.currentTimeMillis() - 1000 * 60 * 60 * 48,
+            aPlayName = "Alice",
+            bPlayName = "Eve",
+            totalDuration = 200000,
+            pausesDuration = 0,
+            effectivePlayDuration = 200000,
+            aAvgMs = 4000,
+            bAvgMs = 4200,
+            aPlayMs = 95000,
+            bPlayMs = 105000,
+            aMoves = 20,
+            bMoves = 20,
+            winner = PlayerId.A
+        ),
+        PartyResult(
+            partyDateMs = System.currentTimeMillis() - 1000 * 60 * 60 * 72,
+            aPlayName = "Bob",
+            bPlayName = "Frank",
+            totalDuration = 600000,
+            pausesDuration = 10000,
+            effectivePlayDuration = 590000,
+            aAvgMs = 10000,
+            bAvgMs = 9500,
+            aPlayMs = 300000,
+            bPlayMs = 290000,
+            aMoves = 30,
+            bMoves = 30,
+            winner = PlayerId.B
+        ),
+         PartyResult(
+            partyDateMs = System.currentTimeMillis() - 1000 * 60 * 60 * 96,
+            aPlayName = "Grace",
+            bPlayName = "Heidi",
+            totalDuration = 350000,
+            pausesDuration = 0,
+            effectivePlayDuration = 350000,
+            aAvgMs = 5500,
+            bAvgMs = 5200,
+            aPlayMs = 180000,
+            bPlayMs = 170000,
+            aMoves = 35,
+            bMoves = 35,
+            winner = PlayerId.B
+        ),
+         PartyResult(
+            partyDateMs = System.currentTimeMillis() - 1000 * 60 * 60 * 120,
+            aPlayName = "Ivan",
+            bPlayName = "Judy",
+            totalDuration = 150000,
+            pausesDuration = 0,
+            effectivePlayDuration = 150000,
+            aAvgMs = 3000,
+            bAvgMs = 3500,
+            aPlayMs = 70000,
+            bPlayMs = 80000,
+            aMoves = 15,
+            bMoves = 15,
+            winner = PlayerId.A
+        )
+    )
+
+    MaterialTheme {
+        PartyResultsListDialog(
+            results = results,
+            onDismiss = {}
+        )
+    }
+    }

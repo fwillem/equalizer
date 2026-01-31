@@ -9,7 +9,8 @@ data class ClockState(
     val turnMs: Long = 0L,         // Time for the current turn only
     val running: Boolean = false,  // True if this player's clock is currently ticking
     val lostOnTime: Boolean = false,
-    val moves: Int = 0             // 🆕 number of completed moves
+    val moves: Int = 0,            // 🟠 number of completed moves
+    val name: String? = null,      // 🟠 name of the player
 )
 
 // UI-facing state for both clocks.
@@ -21,28 +22,52 @@ data class ClocksUiState(
     val b: ClockState
 ) {
     companion object {
+
+        // 🟠 CHANGE: add optional aName/bName so ClockManager.initialize(...) compiles
         fun initial(
             limitMs: Long,
             start: PlayerId = PlayerId.A,
-            paused: Boolean = false
+            paused: Boolean = false,
+            aName: String? = "Béa",
+            bName: String? = "François",
         ) = ClocksUiState(
             limitMs = limitMs,
             active = start,
             paused = paused,
-            a = ClockState(running = start == PlayerId.A),
-            b = ClockState(running = start == PlayerId.B),
+            a = ClockState(running = start == PlayerId.A, name = aName),
+            b = ClockState(running = start == PlayerId.B, name = bName),
         )
 
-        /**
-         * Idle state: both clocks zeroed, nobody active, not paused.
-         * Used by Reset so the next tap starts the game.
-         */
+        // 🟢 ADD: needed because ClockManager uses ClocksUiState.idle(...)
         fun idle(limitMs: Long) = ClocksUiState(
             limitMs = limitMs,
             active = null,
             paused = false,
             a = ClockState(),
             b = ClockState()
+        )
+
+        /** Resets timers/moves/flags but keeps names. */
+        fun resetTimers(previous: ClocksUiState, limitMs: Long = previous.limitMs) = previous.copy(
+            limitMs = limitMs,
+            active = null,
+            paused = false,
+            a = previous.a.copy(
+                totalMs = 0L,
+                turnMs = 0L,
+                running = false,
+                lostOnTime = false,
+                moves = 0
+                // name unchanged
+            ),
+            b = previous.b.copy(
+                totalMs = 0L,
+                turnMs = 0L,
+                running = false,
+                lostOnTime = false,
+                moves = 0
+                // name unchanged
+            )
         )
     }
 }

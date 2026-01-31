@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.equalizer.clock.PartyResult
+import com.example.equalizer.clock.PlayerId
 import com.example.equalizer.data.SavedPlayer
 import com.example.equalizer.data.model.Card
 import com.example.equalizer.data.model.Combination
@@ -252,7 +254,24 @@ class FakeGameViewModelForPreview(
         )
     ),
     initialPointLimit: Int = 100,
-    initialDebug: Debug = Debug()
+    initialDebug: Debug = Debug(),
+    initialPartyResults: List<PartyResult> = listOf(
+        PartyResult(
+            partyDateMs = System.currentTimeMillis() - 86_400_000L, // Yesterday
+            aPlayName = "Alice",
+            bPlayName = "Bob",
+            totalDuration = 12 * 60_000L,        // 12 min
+            pausesDuration = 1 * 60_000L,        // 1 min
+            effectivePlayDuration = 11 * 60_000L,// 11 min
+            aAvgMs = 25_000L,                    // 25 sec/move
+            bAvgMs = 28_000L,
+            aPlayMs = 5 * 60_000L,               // 5 min
+            bPlayMs = 6 * 60_000L,               // 6 min
+            aMoves = 12,
+            bMoves = 11,
+            winner = PlayerId.A
+        )
+    )
 ) : IGameViewModelPreview {
     private val _gameState = kotlinx.coroutines.flow.MutableStateFlow(initialGameState)
     override val gameState: kotlinx.coroutines.flow.StateFlow<GameState> = _gameState
@@ -265,6 +284,11 @@ class FakeGameViewModelForPreview(
 
     private val _savedDebug = kotlinx.coroutines.flow.MutableStateFlow(initialDebug)
     override val savedDebug: kotlinx.coroutines.flow.StateFlow<Debug> = _savedDebug
+
+    private val _savedPartyResults = kotlinx.coroutines.flow.MutableStateFlow(initialPartyResults)
+    override val savedPartyResults : kotlinx.coroutines.flow.StateFlow<List<PartyResult>> = _savedPartyResults
+
+
 
     override fun updateGameState(newState: GameState) {
         _gameState.value = newState
@@ -284,6 +308,15 @@ class FakeGameViewModelForPreview(
 
     override fun saveDebug(debug: Debug) {
         _savedDebug.value = debug
+    }
+
+    override fun appendPartyResult(result: PartyResult) {
+        _savedPartyResults.value = _savedPartyResults.value + result
+
+    }
+
+    override fun savePartyResults(partyResults: List<PartyResult>) {
+        _savedPartyResults.value = partyResults
     }
 }
 

@@ -1,5 +1,7 @@
 package com.example.equalizer.viewmodel
 
+import com.example.equalizer.clock.PartyResult
+import com.example.equalizer.clock.PlayerId
 import com.example.equalizer.data.SavedPlayer
 import com.example.equalizer.data.model.Hand
 import com.example.equalizer.data.model.PlayerType
@@ -14,6 +16,22 @@ import kotlinx.coroutines.flow.StateFlow
 class FakeGameViewModelForPreview(
     initialGameState: GameState,
     initialSavedPlayers: List<SavedPlayer> = listOf(SavedPlayer("PreviewUser", "👤", PlayerType.LOCAL)),
+    initialPartyResults: List<PartyResult> = listOf(
+        PartyResult(
+            partyDateMs = System.currentTimeMillis(),
+            aPlayName = "Alice",
+            bPlayName = "Bob",
+            totalDuration = 12 * 60_000L,
+            pausesDuration = 1 * 60_000L,
+            effectivePlayDuration = 11 * 60_000L,
+            aAvgMs = 25_000L,
+            bAvgMs = 28_000L,
+            aPlayMs = 5 * 60_000L,
+            bPlayMs = 6 * 60_000L,
+            aMoves = 12,
+            bMoves = 11,
+            winner = PlayerId.A
+        )),
     initialPointLimit: Int = GAME_DEFAULT_POINT_LIMIT,
     initialDebug: Debug = Debug()
 ) : IGameViewModelPreview {
@@ -28,6 +46,10 @@ class FakeGameViewModelForPreview(
 
     private val _savedDebug = MutableStateFlow(initialDebug)
     override val savedDebug: StateFlow<Debug> = _savedDebug
+
+    private val _savedPartyResults = MutableStateFlow(initialPartyResults)
+
+    override val savedPartyResults: StateFlow<List<PartyResult>> = _savedPartyResults
 
 
     override fun updateGameState(newState: GameState) {
@@ -48,6 +70,15 @@ class FakeGameViewModelForPreview(
 
     override fun saveDebug(debug: Debug) {
         _savedDebug.value = debug
+    }
+
+    override fun appendPartyResult(result: PartyResult) {
+        _savedPartyResults.value = _savedPartyResults.value + result
+
+    }
+
+    override fun savePartyResults(partyResults: List<PartyResult>) {
+        _savedPartyResults.value = partyResults
     }
 
 }
