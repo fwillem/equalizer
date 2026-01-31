@@ -3,6 +3,10 @@ package com.example.equalizer.ui.screens
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -21,8 +25,34 @@ import com.example.equalizer.clock.PlayerId
 fun HistoryScreen(
     partyResults: List<PartyResult>,
     onBack: () -> Unit,
+    onClearHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var showClearConfirmation by remember { mutableStateOf(false) }
+
+    if (showClearConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirmation = false },
+            title = { Text(text = "Clear History?") },
+            text = { Text(text = "Are you sure you want to delete all game history? This cannot be undone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onClearHistory()
+                        showClearConfirmation = false
+                    }
+                ) {
+                    Text("Clear", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearConfirmation = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
     NidoScreenScaffold(
         cardInnerPaddingVertical = 8.dp,
         maxContentWidth = 700.dp,
@@ -55,16 +85,26 @@ fun HistoryScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Actions - Single OK Button
+            // Actions - OK and CLEAR buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Button(
                     onClick = onBack,
                     modifier = Modifier.widthIn(min = 120.dp)
                 ) {
                     Text("OK")
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                OutlinedButton(
+                    onClick = { showClearConfirmation = true },
+                    modifier = Modifier.widthIn(min = 120.dp)
+                ) {
+                    Text("Clear")
                 }
             }
         }
@@ -93,13 +133,16 @@ fun HistoryScreenPreview() {
             bPlayMs = 160000,
             aMoves = 30,
             bMoves = 29,
+            aScore = 15,
+            bScore = 10,
             winner = PlayerId.A
         )
     )
     NidoTheme {
         HistoryScreen(
             partyResults = dummyResults,
-            onBack = {}
+            onBack = {},
+            onClearHistory = {}
         )
     }
 }

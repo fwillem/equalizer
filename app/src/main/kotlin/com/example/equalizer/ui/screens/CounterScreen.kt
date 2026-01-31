@@ -4,11 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Divider
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,14 +32,30 @@ import com.example.equalizer.clock.GameStats
 import com.example.equalizer.clock.PartyResult
 import com.example.equalizer.clock.PlayerId
 import com.example.equalizer.clock.ui.ChessClockScreen
-import com.example.equalizer.clock.ui.PartyResultsListDialog
+
 import com.example.equalizer.data.model.Player
 import com.example.equalizer.game.SoundEffect
 import com.example.equalizer.game.SoundVolume
 import com.example.equalizer.ui.components.NidoScreenScaffold
 import com.example.equalizer.ui.components.SoundSideEffectHandler
+import com.example.equalizer.ui.components.SimpleNumberKeypad
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.sp
 import com.example.equalizer.ui.theme.NidoTheme
 import com.example.equalizer.utils.Debug
+
+// Remove misplaced imports
+
 
 @Composable
 fun CounterScreen(
@@ -105,15 +124,11 @@ fun ChessClockRoute(onDone: (PartyResult) -> Unit, partyResults: List<PartyResul
     // 🆕 Reset dialog state
     var showReset by remember { mutableStateOf(false) }   // <--- NEW
 
-    // 🆕 History dialog state
-    var showHistory by remember { mutableStateOf(false) }
-
-    if (showHistory) {
-      PartyResultsListDialog(
-          results = partyResults,
-          onDismiss = { showHistory = false }
-      )
-    }
+    // 🏆 Winner selection dialog state
+    var showWinnerSelection by remember { mutableStateOf(false) }
+    var selectedWinner by remember { mutableStateOf<PlayerId?>(null) }
+    var scoreA by remember { mutableStateOf(0) }
+    var scoreB by remember { mutableStateOf(0) }
 
     // UI
     ChessClockScreen(
@@ -122,13 +137,35 @@ fun ChessClockRoute(onDone: (PartyResult) -> Unit, partyResults: List<PartyResul
         onReset = { showReset = true   },
         onPause = { vm.clock.pause() },
         onExit = {
-            summary = vm.clock.snapshotStats()
-            vm.clock.playSound(SOUND_SUMMARY)   // enqueue one-shot sound
-            showSummary = true
+            vm.clock.pause() // Pause when exiting
+            showWinnerSelection = true
         }
     )
 
-    if (showSummary && summary != null) {
+    // 1. Who won?
+    if (showWinnerSelection) {
+        WinnerSelectionDialog(
+            playerAName = state.a.name ?: "Player A",
+            playerBName = state.b.name ?: "Player B",
+            initialScoreA = scoreA,
+            initialScoreB = scoreB,
+            onScoresConfirmed = { sA, sB ->
+                scoreA = sA
+                scoreB = sB
+                selectedWinner = if (sA > sB) PlayerId.A else PlayerId.B
+                showWinnerSelection = false
+                
+                // Now prepare summary
+                summary = vm.clock.snapshotStats()
+                vm.clock.playSound(SOUND_SUMMARY)
+                showSummary = true
+            },
+            onDismiss = { showWinnerSelection = false }
+        )
+    }
+
+    // 2. Summary
+    if (showSummary && summary != null && selectedWinner != null) {
         SummaryDialog(
             stats = summary!!,
             onDismiss = { showSummary = false },
@@ -156,15 +193,16 @@ fun ChessClockRoute(onDone: (PartyResult) -> Unit, partyResults: List<PartyResul
                     aMoves = stats.aMoves,
                     bMoves = stats.bMoves,
 
-                    winner = computeWinner(state, stats)
+                    winner = selectedWinner!!, // Use manual selection
+                    aScore = scoreA,
+                    bScore = scoreB
                 )
 
 
 
 
                 onDone(result)
-            },
-            onShowHistory = { showHistory = true }
+            }
         )
     }
 
@@ -186,11 +224,197 @@ private val SOUND_SUMMARY: SoundEffect = SoundEffect.GameOverWin // small click
 private val SOUND_RESET : SoundEffect = SoundEffect.Skip
 
 @Composable
+private fun WinnerSelectionDialog(
+    playerAName: String,
+    playerBName: String,
+    initialScoreA: Int,
+    initialScoreB: Int,
+    onScoresConfirmed: (Int, Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    // Start empty if 0 to avoid "delete the zero" issue
+    var rawA by remember { mutableStateOf(if (initialScoreA > 0) initialScoreA.toString() else "") }
+    var rawB by remember { mutableStateOf(if (initialScoreB > 0) initialScoreB.toString() else "") }
+    
+    // Track which field is currently receiving input
+    var activePlayer by remember { mutableStateOf(PlayerId.A) }
+    var showKeypad by remember { mutableStateOf(false) }
+
+    val valA = rawA.toIntOrNull()
+    val valB = rawB.toIntOrNull()
+    val isValid = valA != null && valB != null && valA != valB
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Box(Modifier.fillMaxWidth()) {
+                Text(
+                    text = "Who won?",
+                    modifier = Modifier.align(Alignment.Center),
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Score Display Area
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    // Player A Field
+                    ScoreDisplayField(
+                        name = playerAName,
+                        score = rawA,
+                        isActive = false, // No visual active state needed if popup is used
+                        onClick = { activePlayer = PlayerId.A; showKeypad = true },
+                        modifier = Modifier.weight(1f)
+                    )
+                    
+                    Spacer(modifier = Modifier.width(16.dp))
+
+                    // Player B Field
+                    ScoreDisplayField(
+                        name = playerBName,
+                        score = rawB,
+                        isActive = false,
+                        onClick = { activePlayer = PlayerId.B; showKeypad = true },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+             Button(
+                onClick = { 
+                     if (isValid) {
+                         onScoresConfirmed(valA!!, valB!!)
+                     }
+                },
+                enabled = isValid
+            ) {
+                val winnerName = if (valA != null && valB != null) {
+                     if (valA > valB) playerAName else playerBName
+                } else "?"
+                Text(if (isValid) "OK ($winnerName won)" else "Enter valid scores")
+            }
+        },
+        dismissButton = {
+             TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+
+    if (showKeypad) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { showKeypad = false }) {
+            androidx.compose.material3.Surface(
+                shape = MaterialTheme.shapes.medium,
+                tonalElevation = 8.dp
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    // Player name and score on same line
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (activePlayer == PlayerId.A) playerAName else playerBName,
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(end = 12.dp)
+                        )
+                        // Fixed-size box for 3 digits
+                        Box(
+                            modifier = Modifier
+                                .width(80.dp)
+                                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = (if (activePlayer == PlayerId.A) rawA else rawB).ifEmpty { " " },
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    SimpleNumberKeypad(
+                        onNumber = { num ->
+                            if (activePlayer == PlayerId.A) {
+                                if (rawA.length < 3) rawA += num
+                            } else {
+                                if (rawB.length < 3) rawB += num
+                            }
+                        },
+                        onBackspace = {
+                            if (activePlayer == PlayerId.A) {
+                                if (rawA.isNotEmpty()) rawA = rawA.dropLast(1)
+                            } else {
+                                if (rawB.isNotEmpty()) rawB = rawB.dropLast(1)
+                            }
+                        },
+                        onOk = { showKeypad = false },
+                        isOkEnabled = true
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun ScoreDisplayField(
+    name: String,
+    score: String,
+    isActive: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .border(
+                    width = if (isActive) 2.dp else 1.dp,
+                    color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    shape = RoundedCornerShape(8.dp)
+                )
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = score.ifEmpty { "" }, // Empty string if empty
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
 private fun SummaryDialog(
     stats: com.example.equalizer.clock.GameStats,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
-    onShowHistory: () -> Unit
+    onConfirm: () -> Unit
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -203,15 +427,6 @@ private fun SummaryDialog(
                 Divider()
                 Text("${stats.aName} – time: ${formatMs(stats.aPlayMs)}, moves: ${stats.aMoves}, avg: ${formatMs(stats.aAvgMs)}")
                 Text("${stats.bName} – time: ${formatMs(stats.bPlayMs)}, moves: ${stats.bMoves}, avg: ${formatMs(stats.bAvgMs)}")
-                
-                Spacer(modifier = Modifier.height(8.dp))
-                // History Button
-                TextButton(
-                     onClick = onShowHistory,
-                     modifier = Modifier.align(Alignment.End)
-                ) {
-                   Text("View History") 
-                }
             }
         },
         confirmButton = {
@@ -250,16 +465,6 @@ private fun formatMs(ms: Long): String {
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
 }
 
-
-private fun computeWinner(state: ClocksUiState, stats: GameStats): PlayerId {
-    // If someone lost on time, the other wins.
-    if (state.a.lostOnTime) return PlayerId.B
-    if (state.b.lostOnTime) return PlayerId.A
-
-    // Otherwise pick the one with lower total time (more remaining).
-    return if (stats.aPlayMs <= stats.bPlayMs) PlayerId.A else PlayerId.B
-}
-
 @Preview
 @Composable
 private fun SummaryDialogPreview() {
@@ -280,7 +485,6 @@ private fun SummaryDialogPreview() {
             ),
             onDismiss = {},
             onConfirm = {},
-            onShowHistory = {}
         )
     }
 }

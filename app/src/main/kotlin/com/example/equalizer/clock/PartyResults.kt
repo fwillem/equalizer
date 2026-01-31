@@ -18,5 +18,7 @@ data class PartyResult (
     val aMoves: Int, // Total of moves of A
     val bMoves: Int, // Total of moves of B
     val winner : PlayerId,
+    val aScore: Int = 0,
+    val bScore: Int = 0,
 )
 

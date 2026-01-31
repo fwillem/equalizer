@@ -113,14 +113,12 @@ fun PartyResultItem(result: PartyResult) {
             ) {
                 Text(
                     text = formatDate(result.partyDateMs),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    style = MaterialTheme.typography.labelMedium
                 )
                 
                 Text(
                     text = "Total: ${formatDuration(result.effectivePlayDuration)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.labelMedium
                 )
 
                 // Winner Moves (displayed here instead of under player)
@@ -128,7 +126,6 @@ fun PartyResultItem(result: PartyResult) {
                  Text(
                     text = "$winnerMoves moves",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -146,6 +143,7 @@ fun PartyResultItem(result: PartyResult) {
                     name = result.aPlayName,
                     playTime = result.aPlayMs,
                     avgTime = result.aAvgMs,
+                    score = result.aScore,
                     isWinner = result.winner == PlayerId.A
                 )
                 
@@ -154,6 +152,7 @@ fun PartyResultItem(result: PartyResult) {
                     name = result.bPlayName,
                     playTime = result.bPlayMs,
                     avgTime = result.bAvgMs,
+                    score = result.bScore,
                     isWinner = result.winner == PlayerId.B
                 )
             }
@@ -166,6 +165,7 @@ fun PlayerInfo(
     name: String,
     playTime: Long,
     avgTime: Long,
+    score: Int,
     isWinner: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -173,35 +173,31 @@ fun PlayerInfo(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Name + Winner Tag
-        Row(verticalAlignment = Alignment.CenterVertically) {
-             Text(
-                text = name,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (isWinner) FontWeight.Bold else FontWeight.Normal,
-                color = if (isWinner) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-            )
-             if (isWinner) {
-                 Text(
-                    text = " (Winner)",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-             }
-        }
+        // Name only (winner indicated by blue color and bold)
+        Text(
+            text = name,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (isWinner) FontWeight.Bold else FontWeight.Normal,
+            color = if (isWinner) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+        )
        
         Spacer(modifier = Modifier.height(4.dp))
 
-        // Time Stats
+        // Score
         Text(
-            text = "Time: ${formatDuration(playTime)}",
-            style = MaterialTheme.typography.bodySmall
+            text = "$score points",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (isWinner) FontWeight.Bold else FontWeight.Normal,
+            color = if (isWinner) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
         )
-         Text(
-            text = "Avg: ${formatDuration(avgTime)}",
+
+        Spacer(modifier = Modifier.height(2.dp))
+
+        // Total time and Average time on same line
+        Text(
+            text = "Time: ${formatDuration(playTime)} • Avg: ${formatDuration(avgTime)}",
             style = MaterialTheme.typography.bodySmall,
-             color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

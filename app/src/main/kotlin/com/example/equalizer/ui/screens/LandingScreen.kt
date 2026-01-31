@@ -31,7 +31,7 @@ import com.example.equalizer.ui.LocalGameManager
 @Composable
 fun LandingScreen(
     onSetup: () -> Unit,
-    onGame: () -> Unit,
+
     onCounterScreen: () -> Unit,
     onQuit : () -> Unit,
     modifier: Modifier = Modifier
@@ -92,18 +92,15 @@ fun LandingScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.align(Alignment.Center)
                     ) {
-                        Button(
-                            onClick = onGame,
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(text = stringResource(R.string.play)) }
+
                         Button(
                             onClick = onCounterScreen,
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text(text = stringResource(R.string.counterscreen)) }
+                        ) { Text(text = stringResource(R.string.gameclock)) }
                         Button(
                             onClick = onSetup,
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text(text = stringResource(R.string.setup)) }
+                        ) { Text(text = stringResource(R.string.history)) }
                         Button(
                             onClick = onQuit,
 
@@ -124,7 +121,7 @@ fun LandingScreenPreview() {
     NidoTheme {
         LandingScreen(
             onSetup = {},
-            onGame = {},
+
             onCounterScreen = {},
             onQuit = {},
         )

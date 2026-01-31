@@ -2,7 +2,7 @@
 <resources>
     <string name="daring_to_challenge_the_gods">Wagst du es, Odin herauszufordern ?</string>
     <string name="play">Spielen</string>
-    <string name="setup">Einstellungen</string>
+    <string name="history">Verlauf</string>
     <string name="select_card_to_keep">Karte zum Behalten auswählen…</string>
     <string name="cancel">Abbrechen</string>
     <string name="player_left">Spieler hat das Spiel verlassen</string>
@@ -50,4 +50,5 @@
     <string name="hint_player_kept">Spieler %1$s hat %2$s behalten.</string>
     <string name="banner_play">%1$s spielt</string>
     <string name="play_online">Play Online</string>
+    <string name="gameclock">Spieluhr</string>
 </resources>

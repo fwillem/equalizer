@@ -74,17 +74,7 @@ fun NidoApp(
 
             AppScreen.Routes.LANDING -> LandingScreen(
                 onSetup = { currentRoute.value = AppScreen.Routes.SETUP },
-                onGame = {
-                    val players = viewModel.savedPlayers.value.map {
-                        it.toPlayer(UUID.randomUUID().toString())
-                    }
-                    val pointLimit = viewModel.savedPointLimit.value
-                    val doNotAutoPlayAI = viewModel.savedDebug.value.doNotAutoPlayerAI
-                    val aiTimerDuration = viewModel.savedDebug.value.aiTimerDuration
 
-                    gameManager.startNewGame(players, pointLimit, doNotAutoPlayAI,aiTimerDuration)
-                    currentRoute.value = AppScreen.Routes.GAME
-                },
                 onCounterScreen = {
 
                     // We shall Init the game here
@@ -101,6 +91,10 @@ fun NidoApp(
             AppScreen.Routes.SETUP -> HistoryScreen(
                 partyResults = viewModel.savedPartyResults.value,
                 onBack = { currentRoute.value = AppScreen.Routes.LANDING },
+                onClearHistory = {
+                    com.example.equalizer.utils.TRACE(com.example.equalizer.utils.TraceLogLevel.DEBUG) { "Clearing game history..." }
+                    viewModel.savePartyResults(emptyList())
+                },
                 modifier = modifier.padding(innerPadding)
             )
 
