@@ -12,12 +12,5 @@ class CounterViewModel : ViewModel() {
     // Manager lives as long as the VM; cancelled automatically onCleared()
     val clock = ClockManager(viewModelScope)
 
-    init {
-        // One-time initialization: sets player names + structure.
-        clock.initialize(
-            aName = "Béa",
-            bName = "François",
-            start = PlayerId.A
-        )
-    }
+    // Init block removed; initialization should happen via UI with correct names
 }

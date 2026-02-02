@@ -5,8 +5,8 @@ import android.media.AudioAttributes
 import android.media.SoundPool
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
-import com.example.equalizer.game.SoundEffect
-import com.example.equalizer.game.SoundVolume
+import com.example.equalizer.clock.SoundEffect
+import com.example.equalizer.clock.SoundVolume
 import com.example.equalizer.R as AppR
 
 /**
@@ -82,29 +82,10 @@ fun SoundSideEffectHandler(
  */
 private fun loadSounds(context: Context, pool: SoundPool): Map<SoundEffect, Int> {
     return mapOf(
-        // 🎲 Game lifecycle
         SoundEffect.CardPlayed      to pool.load(context, AppR.raw.play,              1),
         SoundEffect.Skip            to pool.load(context, AppR.raw.skip,              1),
-        SoundEffect.TurnStart       to pool.load(context, AppR.raw.hum1,              1),
-        SoundEffect.RoundOverWin    to pool.load(context, AppR.raw.round_over_win,    1),
-        SoundEffect.RoundOverLose   to pool.load(context, AppR.raw.round_over_lose,   1),
         SoundEffect.GameOverWin     to pool.load(context, AppR.raw.game_over,         1),
-        SoundEffect.GameOverLose    to pool.load(context, AppR.raw.game_over_lose,    1),
-
-
-        // 💡 Hints
-        SoundEffect.CannotBeat      to pool.load(context, AppR.raw.error,             1),
-        SoundEffect.MustPlayOne     to pool.load(context, AppR.raw.gloop2,            1),
-        SoundEffect.MustPlayAllIn   to pool.load(context, AppR.raw.hum2,              1),
-        SoundEffect.CanPlayChoice   to pool.load(context, AppR.raw.gloop,             1),
-        SoundEffect.MatDiscarded    to pool.load(context, AppR.raw.discard1,          1),
-        SoundEffect.YouKept         to pool.load(context, AppR.raw.play,              1),
-        SoundEffect.PlayerKept      to pool.load(context, AppR.raw.play,              1),
-        SoundEffect.PlayerSkippedHint to pool.load(context, AppR.raw.skip,            1),
-
-
-
-
+        SoundEffect.GameOverLose    to pool.load(context, AppR.raw.game_over_lose,    1)
     )
 }
 

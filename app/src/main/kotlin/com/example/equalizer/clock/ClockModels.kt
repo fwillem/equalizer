@@ -27,7 +27,7 @@ data class ClocksUiState(
         // 🟠 CHANGE: add optional aName/bName so ClockManager.initialize(...) compiles
         fun initial(
             limitMs: Long,
-            start: PlayerId = PlayerId.A,
+            start: PlayerId? = null,
             paused: Boolean = false,
             aName: String? = "Béa",
             bName: String? = "François",

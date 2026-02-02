@@ -34,9 +34,9 @@ import com.example.equalizer.clock.PartyResult
 import com.example.equalizer.clock.PlayerId
 import com.example.equalizer.clock.ui.ChessClockScreen
 
-import com.example.equalizer.data.model.Player
-import com.example.equalizer.game.SoundEffect
-import com.example.equalizer.game.SoundVolume
+// import com.example.equalizer.data.model.Player
+import com.example.equalizer.clock.SoundEffect
+import com.example.equalizer.clock.SoundVolume
 import com.example.equalizer.ui.components.NidoScreenScaffold
 import com.example.equalizer.ui.components.SoundSideEffectHandler
 import com.example.equalizer.ui.components.SimpleNumberKeypad
@@ -55,6 +55,9 @@ import androidx.compose.ui.unit.sp
 import com.example.equalizer.ui.theme.NidoTheme
 import com.example.equalizer.utils.Debug
 
+import com.example.equalizer.data.SavedPlayer
+// import com.example.equalizer.clock.PlayerId // Removed duplicate
+
 // Remove misplaced imports
 
 
@@ -62,10 +65,13 @@ import com.example.equalizer.utils.Debug
 fun CounterScreen(
     partyResults: List<PartyResult>,
     activeStore: Int,
+    savedPlayers: List<SavedPlayer>,
     onDone: (PartyResult) -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+
+
 
 
 
@@ -82,7 +88,7 @@ fun CounterScreen(
                 .fillMaxSize()
                 .padding(0.dp)
         ) {
-                ChessClockRoute(onDone = onDone, onCancel = onCancel, partyResults = partyResults, activeStore = activeStore)
+                ChessClockRoute(onDone = onDone, onCancel = onCancel, partyResults = partyResults, activeStore = activeStore, savedPlayers = savedPlayers)
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -97,8 +103,20 @@ fun CounterScreen(
 
 // In CounterScreen.kt (route composable that hosts the screen + dialog)
 @Composable
-fun ChessClockRoute(onDone: (PartyResult) -> Unit, onCancel: () -> Unit, partyResults: List<PartyResult>, activeStore: Int) {
+fun ChessClockRoute(onDone: (PartyResult) -> Unit, onCancel: () -> Unit, partyResults: List<PartyResult>, activeStore: Int, savedPlayers: List<SavedPlayer>) {
     val vm: CounterViewModel = viewModel()
+    
+    // Initialize clock with saved players once
+    LaunchedEffect(Unit) {
+        val p1 = savedPlayers.getOrNull(0)
+        val p2 = savedPlayers.getOrNull(1)
+        vm.clock.initialize(
+            aName = p1?.name ?: "Player A",
+            bName = p2?.name ?: "Player B"
+            // start param defaults to null (Idle)
+        )
+    }
+
     val state = vm.clock.ui.collectAsState().value
 
     // 🔊 Play flip sound via SoundPool
@@ -163,7 +181,11 @@ fun ChessClockRoute(onDone: (PartyResult) -> Unit, onCancel: () -> Unit, partyRe
             onScoresConfirmed = { sA, sB ->
                 scoreA = sA
                 scoreB = sB
-                selectedWinner = if (sA > sB) PlayerId.A else PlayerId.B
+                selectedWinner = when {
+                    sA > sB -> PlayerId.A
+                    sB > sA -> PlayerId.B
+                    else -> null // Draw
+                }
                 showWinnerSelection = false
                 
                 // Now prepare summary
@@ -176,11 +198,12 @@ fun ChessClockRoute(onDone: (PartyResult) -> Unit, onCancel: () -> Unit, partyRe
     }
 
     // 2. Summary
-    if (showSummary && summary != null && selectedWinner != null) {
+    if (showSummary && summary != null) {
         SummaryDialog(
             stats = summary!!,
             scoreA = scoreA,
             scoreB = scoreB,
+            winner = selectedWinner,
             onDismiss = { showSummary = false },
             onConfirm = {
                 showSummary = false
@@ -206,7 +229,7 @@ fun ChessClockRoute(onDone: (PartyResult) -> Unit, onCancel: () -> Unit, partyRe
                     aMoves = stats.aMoves,
                     bMoves = stats.bMoves,
 
-                    winner = selectedWinner!!, // Use manual selection
+                    winner = selectedWinner, // Can be null (Draw)
                     aScore = scoreA,
                     bScore = scoreB
                 )
@@ -237,6 +260,7 @@ fun ChessClockRoute(onDone: (PartyResult) -> Unit, onCancel: () -> Unit, partyRe
         QuitConfirmationDialog(
             onDismiss = { showQuitConfirm = false },
             onConfirm = {
+                vm.clock.reset() // Ensure clean slate next time
                 showQuitConfirm = false
                 onCancel()
             }
@@ -293,7 +317,7 @@ private fun WinnerSelectionDialog(
 
     val valA = rawA.toIntOrNull()
     val valB = rawB.toIntOrNull()
-    val isValid = totalA > 0 && totalB > 0 && totalA != totalB
+    val isValid = totalA > 0 && totalB > 0 // && totalA != totalB // Allow draw
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -349,9 +373,13 @@ private fun WinnerSelectionDialog(
                 enabled = isValid
             ) {
                 val winnerName = if (totalA > 0 && totalB > 0) {
-                     if (totalA > totalB) playerAName else playerBName
+                     when {
+                         totalA > totalB -> "$playerAName won"
+                         totalB > totalA -> "$playerBName won"
+                         else -> "Draw"
+                     }
                 } else "?"
-                Text(if (isValid) "OK ($winnerName won)" else "Enter valid scores")
+                Text(if (isValid) "OK ($winnerName)" else "Enter valid scores")
             }
         },
         dismissButton = {
@@ -481,6 +509,7 @@ private fun SummaryDialog(
     stats: com.example.equalizer.clock.GameStats,
     scoreA: Int,
     scoreB: Int,
+    winner: PlayerId?,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
@@ -491,8 +520,9 @@ private fun SummaryDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Scores and Winner recap
 
-                val isAWinner = scoreA > scoreB
-                val isBWinner = scoreB > scoreA
+                val isAWinner = winner == PlayerId.A
+                val isBWinner = winner == PlayerId.B
+                val isDraw = winner == null
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically
@@ -519,6 +549,10 @@ private fun SummaryDialog(
 
                     if (isBWinner) {
                         Text(" 👑")
+                    }
+                    
+                    if (isDraw) {
+                        Text(" (Draw)", style = MaterialTheme.typography.bodySmall)
                     }
                 }
 
@@ -588,6 +622,7 @@ private fun SummaryDialogPreview() {
             ),
             scoreA = 20,
             scoreB = 15,
+            winner = PlayerId.A,
             onDismiss = {},
             onConfirm = {},
         )

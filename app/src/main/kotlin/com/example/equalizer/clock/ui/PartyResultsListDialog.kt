@@ -122,9 +122,14 @@ fun PartyResultItem(result: PartyResult) {
                 )
 
                 // Winner Moves (displayed here instead of under player)
-                 val winnerMoves = if (result.winner == PlayerId.A) result.aMoves else result.bMoves
+                // Winner Moves (displayed here instead of under player)
+                 val movesText = when (result.winner) {
+                     PlayerId.A -> "${result.aMoves} moves"
+                     PlayerId.B -> "${result.bMoves} moves"
+                     null -> "${result.aMoves} moves (Draw)"
+                 }
                  Text(
-                    text = "$winnerMoves moves",
+                    text = movesText,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold
                 )

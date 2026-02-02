@@ -4,7 +4,7 @@ package com.example.equalizer.clock
 //             default UI state is "blank" until initialize() is called.
 
 import android.os.SystemClock
-import com.example.equalizer.game.SoundEffect
+import com.example.equalizer.clock.SoundEffect
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -70,7 +70,7 @@ class ClockManager(
         limitMinutes: Int = LIMIT_MINUTE,
         aName: String,
         bName: String,
-        start: PlayerId = PlayerId.A,
+        start: PlayerId? = null,
     ) {
         if (initialized) return
 

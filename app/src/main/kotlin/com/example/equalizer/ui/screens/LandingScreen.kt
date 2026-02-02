@@ -26,22 +26,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.example.equalizer.R
-import com.example.equalizer.ui.LocalGameManager
+// import com.example.equalizer.ui.LocalGameManager
 
 @Composable
 fun LandingScreen(
     onSetup: () -> Unit,
-
     onCounterScreen: () -> Unit,
     onQuit : () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val buttonBoxSize = 300.dp
-    // val imageSize = (buttonBoxSize.value * 2f).dp  // 2x bigger than the box
-    val imageSize = buttonBoxSize.value.dp   // 2x bigger than the box
-
-    val gameManager = LocalGameManager.current  // ✅ Retrieve injected GameManager
-
+    val imageSize = buttonBoxSize.value.dp
 
     NidoScreenScaffold {
         Column(
@@ -65,12 +60,15 @@ fun LandingScreen(
                 modifier = Modifier
                     .fillMaxWidth()
             ) {
-                // Logo
-                Image(
-                    painter = painterResource(id = R.drawable.nido_logo),
-                    contentDescription = "Nido Logo",
-                    modifier = Modifier.size(imageSize)
-                )
+                // Logo Placeholder or Text
+                Box(
+                    modifier = Modifier
+                        .size(imageSize)
+                        .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("⏰", style = MaterialTheme.typography.displayLarge)
+                }
 
                 // Button Box
                 Box(
@@ -103,7 +101,6 @@ fun LandingScreen(
                         ) { Text(text = stringResource(R.string.history)) }
                         Button(
                             onClick = onQuit,
-
                             modifier = Modifier.fillMaxWidth()
                         ) { Text(text = stringResource(R.string.quit)) }
                     }
@@ -111,7 +108,6 @@ fun LandingScreen(
             }
         }
     }
-
 }
 
 // @Preview(showBackground = true)

@@ -29,6 +29,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalView
 import android.view.SoundEffectConstants
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.Color
 
 /**
  * Dumb UI: two big clock cards + footer actions.
