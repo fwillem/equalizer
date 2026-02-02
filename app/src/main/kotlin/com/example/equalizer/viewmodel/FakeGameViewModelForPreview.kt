@@ -48,8 +48,10 @@ class FakeGameViewModelForPreview(
     override val savedDebug: StateFlow<Debug> = _savedDebug
 
     private val _savedPartyResults = MutableStateFlow(initialPartyResults)
-
     override val savedPartyResults: StateFlow<List<PartyResult>> = _savedPartyResults
+
+    private val _activeHistoryStore = MutableStateFlow(1)
+    override val activeHistoryStore: StateFlow<Int> = _activeHistoryStore
 
 
     override fun updateGameState(newState: GameState) {
@@ -79,6 +81,10 @@ class FakeGameViewModelForPreview(
 
     override fun savePartyResults(partyResults: List<PartyResult>) {
         _savedPartyResults.value = partyResults
+    }
+
+    override fun saveActiveHistoryStore(store: Int) {
+        _activeHistoryStore.value = store
     }
 
 }

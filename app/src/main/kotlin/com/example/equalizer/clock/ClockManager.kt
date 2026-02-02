@@ -274,6 +274,13 @@ class ClockManager(
         }
     }
 
+    fun pauseIfNeeded() {
+        if (!_ui.value.paused) {
+            pause()
+        }
+    }
+
+
     /**
      * Reset timers/moves/flags BUT keeps player names.
      * Also clears carry + stats timers.
@@ -342,8 +349,8 @@ class ClockManager(
                         lostOnTime = lost,
                         moves = finalMoves
                     )
-                    if (lost) s.copy(active = null, a = newA, b = s.b.copy(running = false))
-                    else s.copy(a = newA, b = s.b.copy(running = false))
+                    if (lost) s.copy(active = null, totalElapsedMs = s.totalElapsedMs + deltaMs, a = newA, b = s.b.copy(running = false))
+                    else s.copy(totalElapsedMs = s.totalElapsedMs + deltaMs, a = newA, b = s.b.copy(running = false))
                 }
                 PlayerId.B -> {
                     val newTotal = s.b.totalMs + deltaMs
@@ -359,8 +366,8 @@ class ClockManager(
                         lostOnTime = lost,
                         moves = finalMoves
                     )
-                    if (lost) s.copy(active = null, b = newB, a = s.a.copy(running = false))
-                    else s.copy(b = newB, a = s.a.copy(running = false))
+                    if (lost) s.copy(active = null, totalElapsedMs = s.totalElapsedMs + deltaMs, b = newB, a = s.a.copy(running = false))
+                    else s.copy(totalElapsedMs = s.totalElapsedMs + deltaMs, b = newB, a = s.a.copy(running = false))
                 }
                 null -> s
             }
@@ -370,16 +377,19 @@ class ClockManager(
     }
 
     fun snapshotStats(): GameStats {
+        val s = _ui.value
+        
+        // Use state-based total elapsed time (source of truth)
+        val totalElapsed = s.totalElapsedMs
+        
+        // Pause tracking still uses wall-clock for accuracy during pauses
         val now = SystemClock.elapsedRealtime()
-        val start = gameStartAtMs
-        val wallSinceStart = if (start != null) (now - start).coerceAtLeast(0L) else 0L
         val pausedMs = accumulatedPauseMs + (
-                if (_ui.value.paused && pauseStartAtMs != null)
+                if (s.paused && pauseStartAtMs != null)
                     (now - pauseStartAtMs!!).coerceAtLeast(0L)
                 else 0L
                 )
 
-        val s = _ui.value
         val aTotal = s.a.totalMs + if (s.active == PlayerId.A) carryA else 0L
         val bTotal = s.b.totalMs + if (s.active == PlayerId.B) carryB else 0L
 
@@ -389,14 +399,10 @@ class ClockManager(
         val aAvg = if (s.a.moves > 0) aCompleted / s.a.moves else 0L
         val bAvg = if (s.b.moves > 0) bCompleted / s.b.moves else 0L
 
-        val aName = "TOTO"
-        val bName = "TATA"
-
-
         return GameStats(
-            sinceFirstMoveMs = wallSinceStart,
+            sinceFirstMoveMs = totalElapsed,
             totalPausedMs = pausedMs,
-            effectivePlayMs = (wallSinceStart - pausedMs).coerceAtLeast(0L),
+            effectivePlayMs = (totalElapsed - pausedMs).coerceAtLeast(0L),
             aPlayMs = aTotal,
             bPlayMs = bTotal,
             aMoves = s.a.moves,

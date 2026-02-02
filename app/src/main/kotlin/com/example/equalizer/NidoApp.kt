@@ -57,6 +57,7 @@ fun NidoApp(
 ) {
     val gameManager = LocalGameManager.current
     val gameState by viewModel.gameState.collectAsState()
+    val partyResults by viewModel.savedPartyResults.collectAsState()
 
     // Current navigation route
     var currentRoute = rememberSaveable { mutableStateOf(initialRoute) }
@@ -88,15 +89,20 @@ fun NidoApp(
                 modifier = modifier.padding(innerPadding)
             )
 
-            AppScreen.Routes.SETUP -> HistoryScreen(
-                partyResults = viewModel.savedPartyResults.value,
-                onBack = { currentRoute.value = AppScreen.Routes.LANDING },
-                onClearHistory = {
-                    com.example.equalizer.utils.TRACE(com.example.equalizer.utils.TraceLogLevel.DEBUG) { "Clearing game history..." }
-                    viewModel.savePartyResults(emptyList())
-                },
-                modifier = modifier.padding(innerPadding)
-            )
+            AppScreen.Routes.SETUP -> {
+                val activeStore by viewModel.activeHistoryStore.collectAsState()
+                HistoryScreen(
+                    partyResults = partyResults,
+                    activeStore = activeStore,
+                    onSwitchStore = { viewModel.saveActiveHistoryStore(it) },
+                    onBack = { currentRoute.value = AppScreen.Routes.LANDING },
+                    onClearHistory = {
+                        com.example.equalizer.utils.TRACE(com.example.equalizer.utils.TraceLogLevel.DEBUG) { "Clearing game history in store $activeStore..." }
+                        viewModel.savePartyResults(emptyList())
+                    },
+                    modifier = modifier.padding(innerPadding)
+                )
+            }
 
             AppScreen.Routes.GAME -> MainScreen(
                 onEndGame = { currentRoute.value = AppScreen.Routes.SCORE },
@@ -107,18 +113,19 @@ fun NidoApp(
             )
 
             AppScreen.Routes.COUNTER_SCREEN -> {
-                val partyResults = viewModel.savedPartyResults.value
+                val activeStore by viewModel.activeHistoryStore.collectAsState()
                 CounterScreen(
                     partyResults = partyResults,
-
+                    activeStore = activeStore,
                     onDone = { partyResult ->
                         currentRoute.value = AppScreen.Routes.LANDING
-                        viewModel.savePartyResults(partyResults+partyResult)
+                        viewModel.appendPartyResult(partyResult)
+                    },
+                    onCancel = {
+                        currentRoute.value = AppScreen.Routes.LANDING
                     },
                     modifier = modifier.padding(innerPadding)
-
                 )
-
             }
 
             AppScreen.Routes.SCORE -> ScoreScreen(

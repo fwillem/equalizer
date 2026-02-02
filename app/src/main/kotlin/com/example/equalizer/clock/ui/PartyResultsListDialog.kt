@@ -117,7 +117,7 @@ fun PartyResultItem(result: PartyResult) {
                 )
                 
                 Text(
-                    text = "Total: ${formatDuration(result.effectivePlayDuration)}",
+                    text = "Total: ${formatDuration(result.totalDuration)}",
                     style = MaterialTheme.typography.labelMedium
                 )
 

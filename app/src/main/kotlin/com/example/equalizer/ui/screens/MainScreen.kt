@@ -288,6 +288,9 @@ class FakeGameViewModelForPreview(
     private val _savedPartyResults = kotlinx.coroutines.flow.MutableStateFlow(initialPartyResults)
     override val savedPartyResults : kotlinx.coroutines.flow.StateFlow<List<PartyResult>> = _savedPartyResults
 
+    private val _activeHistoryStore = kotlinx.coroutines.flow.MutableStateFlow(1)
+    override val activeHistoryStore: kotlinx.coroutines.flow.StateFlow<Int> = _activeHistoryStore
+
 
 
     override fun updateGameState(newState: GameState) {
@@ -317,6 +320,10 @@ class FakeGameViewModelForPreview(
 
     override fun savePartyResults(partyResults: List<PartyResult>) {
         _savedPartyResults.value = partyResults
+    }
+
+    override fun saveActiveHistoryStore(store: Int) {
+        _activeHistoryStore.value = store
     }
 }
 

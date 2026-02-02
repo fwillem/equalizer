@@ -1,5 +1,6 @@
 package com.example.equalizer.ui.screens
 
+import com.example.equalizer.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -47,9 +48,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.sp
 import com.example.equalizer.ui.theme.NidoTheme
 import com.example.equalizer.utils.Debug
@@ -60,7 +61,9 @@ import com.example.equalizer.utils.Debug
 @Composable
 fun CounterScreen(
     partyResults: List<PartyResult>,
+    activeStore: Int,
     onDone: (PartyResult) -> Unit,
+    onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -79,7 +82,7 @@ fun CounterScreen(
                 .fillMaxSize()
                 .padding(0.dp)
         ) {
-                ChessClockRoute(onDone = onDone, partyResults = partyResults)
+                ChessClockRoute(onDone = onDone, onCancel = onCancel, partyResults = partyResults, activeStore = activeStore)
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -94,7 +97,7 @@ fun CounterScreen(
 
 // In CounterScreen.kt (route composable that hosts the screen + dialog)
 @Composable
-fun ChessClockRoute(onDone: (PartyResult) -> Unit, partyResults: List<PartyResult>) {
+fun ChessClockRoute(onDone: (PartyResult) -> Unit, onCancel: () -> Unit, partyResults: List<PartyResult>, activeStore: Int) {
     val vm: CounterViewModel = viewModel()
     val state = vm.clock.ui.collectAsState().value
 
@@ -122,7 +125,10 @@ fun ChessClockRoute(onDone: (PartyResult) -> Unit, partyResults: List<PartyResul
     var summary by remember { mutableStateOf<com.example.equalizer.clock.GameStats?>(null) }
 
     // 🆕 Reset dialog state
-    var showReset by remember { mutableStateOf(false) }   // <--- NEW
+    var showReset by remember { mutableStateOf(false) }
+
+    // 🏆 Quit confirmation state
+    var showQuitConfirm by remember { mutableStateOf(false) }
 
     // 🏆 Winner selection dialog state
     var showWinnerSelection by remember { mutableStateOf(false) }
@@ -133,12 +139,17 @@ fun ChessClockRoute(onDone: (PartyResult) -> Unit, partyResults: List<PartyResul
     // UI
     ChessClockScreen(
         state = state,
+        activeStore = activeStore,
         onPlayerPressed = { vm.clock.onPlayerPressed(it) },
         onReset = { showReset = true   },
         onPause = { vm.clock.pause() },
         onExit = {
-            vm.clock.pause() // Pause when exiting
+            vm.clock.pauseIfNeeded() // Pause when exiting
             showWinnerSelection = true
+        },
+        onBack = {
+            vm.clock.pauseIfNeeded()
+            showQuitConfirm = true
         }
     )
 
@@ -168,6 +179,8 @@ fun ChessClockRoute(onDone: (PartyResult) -> Unit, partyResults: List<PartyResul
     if (showSummary && summary != null && selectedWinner != null) {
         SummaryDialog(
             stats = summary!!,
+            scoreA = scoreA,
+            scoreB = scoreB,
             onDismiss = { showSummary = false },
             onConfirm = {
                 showSummary = false
@@ -199,7 +212,8 @@ fun ChessClockRoute(onDone: (PartyResult) -> Unit, partyResults: List<PartyResul
                 )
 
 
-
+                // Reset counters for next game
+                vm.clock.reset()
 
                 onDone(result)
             }
@@ -217,6 +231,35 @@ fun ChessClockRoute(onDone: (PartyResult) -> Unit, partyResults: List<PartyResul
             }
         )
     }
+
+    // 🏆 Afficher la confirmation Quit
+    if (showQuitConfirm) {
+        QuitConfirmationDialog(
+            onDismiss = { showQuitConfirm = false },
+            onConfirm = {
+                showQuitConfirm = false
+                onCancel()
+            }
+        )
+    }
+}
+
+@Composable
+private fun QuitConfirmationDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.quit_game)) },
+        text = { Text(stringResource(R.string.do_you_really_want_to_quit)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.quit)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
 }
 
 // ---- Summary dialog ----
@@ -239,10 +282,18 @@ private fun WinnerSelectionDialog(
     // Track which field is currently receiving input
     var activePlayer by remember { mutableStateOf(PlayerId.A) }
     var showKeypad by remember { mutableStateOf(false) }
+    
+    // Track bonus selection for each player
+    var bonusA by remember { mutableStateOf<Int?>(null) }
+    var bonusB by remember { mutableStateOf<Int?>(null) }
+    
+    // Calculate total scores (typed + bonus)
+    val totalA = (rawA.toIntOrNull() ?: 0) + (bonusA ?: 0)
+    val totalB = (rawB.toIntOrNull() ?: 0) + (bonusB ?: 0)
 
     val valA = rawA.toIntOrNull()
     val valB = rawB.toIntOrNull()
-    val isValid = valA != null && valB != null && valA != valB
+    val isValid = totalA > 0 && totalB > 0 && totalA != totalB
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -269,7 +320,7 @@ private fun WinnerSelectionDialog(
                     // Player A Field
                     ScoreDisplayField(
                         name = playerAName,
-                        score = rawA,
+                        score = totalA.toString(),
                         isActive = false, // No visual active state needed if popup is used
                         onClick = { activePlayer = PlayerId.A; showKeypad = true },
                         modifier = Modifier.weight(1f)
@@ -280,7 +331,7 @@ private fun WinnerSelectionDialog(
                     // Player B Field
                     ScoreDisplayField(
                         name = playerBName,
-                        score = rawB,
+                        score = totalB.toString(),
                         isActive = false,
                         onClick = { activePlayer = PlayerId.B; showKeypad = true },
                         modifier = Modifier.weight(1f)
@@ -292,19 +343,19 @@ private fun WinnerSelectionDialog(
              Button(
                 onClick = { 
                      if (isValid) {
-                         onScoresConfirmed(valA!!, valB!!)
+                         onScoresConfirmed(totalA, totalB)
                      }
                 },
                 enabled = isValid
             ) {
-                val winnerName = if (valA != null && valB != null) {
-                     if (valA > valB) playerAName else playerBName
+                val winnerName = if (totalA > 0 && totalB > 0) {
+                     if (totalA > totalB) playerAName else playerBName
                 } else "?"
                 Text(if (isValid) "OK ($winnerName won)" else "Enter valid scores")
             }
         },
         dismissButton = {
-             TextButton(onClick = onDismiss) { Text("Cancel") }
+             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         }
     )
 
@@ -315,18 +366,19 @@ private fun WinnerSelectionDialog(
                 tonalElevation = 8.dp
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    // Player name and score on same line
+                    // Header row: Player name (left), typed input (center), total score (right)
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                        horizontalArrangement = Arrangement.Center,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        // Player name (left)
                         Text(
                             text = if (activePlayer == PlayerId.A) playerAName else playerBName,
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(end = 12.dp)
+                            style = MaterialTheme.typography.titleMedium
                         )
-                        // Fixed-size box for 3 digits
+                        
+                        // Typed input box (center)
                         Box(
                             modifier = Modifier
                                 .width(80.dp)
@@ -340,6 +392,12 @@ private fun WinnerSelectionDialog(
                                 fontWeight = FontWeight.Bold
                             )
                         }
+                        
+                        // Total score (right) - same style as player name
+                        Text(
+                            text = if (activePlayer == PlayerId.A) totalA.toString() else totalB.toString(),
+                            style = MaterialTheme.typography.titleMedium
+                        )
                     }
                     SimpleNumberKeypad(
                         onNumber = { num ->
@@ -354,6 +412,14 @@ private fun WinnerSelectionDialog(
                                 if (rawA.isNotEmpty()) rawA = rawA.dropLast(1)
                             } else {
                                 if (rawB.isNotEmpty()) rawB = rawB.dropLast(1)
+                            }
+                        },
+                        selectedBonus = if (activePlayer == PlayerId.A) bonusA else bonusB,
+                        onBonusSelected = { bonus ->
+                            if (activePlayer == PlayerId.A) {
+                                bonusA = bonus
+                            } else {
+                                bonusB = bonus
                             }
                         },
                         onOk = { showKeypad = false },
@@ -413,6 +479,8 @@ private fun ScoreDisplayField(
 @Composable
 private fun SummaryDialog(
     stats: com.example.equalizer.clock.GameStats,
+    scoreA: Int,
+    scoreB: Int,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
@@ -421,6 +489,41 @@ private fun SummaryDialog(
         title = { Text("Game summary") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Scores and Winner recap
+
+                val isAWinner = scoreA > scoreB
+                val isBWinner = scoreB > scoreA
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stats.aName ?: "Player A",
+                        fontWeight = if (isAWinner) FontWeight.Bold else FontWeight.Normal
+                    )
+
+                    if (isAWinner) {
+                        Text(" 👑")
+                    }
+
+                    Text(
+                        text = " $scoreA – $scoreB ",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        text = stats.bName ?: "Player B",
+                        fontWeight = if (isBWinner) FontWeight.Bold else FontWeight.Normal
+                    )
+
+                    if (isBWinner) {
+                        Text(" 👑")
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                
                 Text("Total duration: ${formatMs(stats.sinceFirstMoveMs)}")
                 Text("Paused: ${formatMs(stats.totalPausedMs)}")
                 Text("Effective play: ${formatMs(stats.effectivePlayMs)}")
@@ -430,10 +533,10 @@ private fun SummaryDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text("OK") }
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.ok)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Back") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         }
     )
 }
@@ -451,7 +554,7 @@ private fun ResetDialog(
         confirmButton = { TextButton(onClick = { onConfirm() }) { Text("Reset") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
         }
     )
 }
@@ -483,6 +586,8 @@ private fun SummaryDialogPreview() {
                 aName = "Player A",
                 bName = "Player B"
             ),
+            scoreA = 20,
+            scoreB = 15,
             onDismiss = {},
             onConfirm = {},
         )

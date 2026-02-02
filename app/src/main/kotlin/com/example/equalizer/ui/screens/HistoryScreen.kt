@@ -1,6 +1,7 @@
 package com.example.equalizer.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,11 +25,17 @@ import com.example.equalizer.clock.PlayerId
 @Composable
 fun HistoryScreen(
     partyResults: List<PartyResult>,
+    activeStore: Int,
+    onSwitchStore: (Int) -> Unit,
     onBack: () -> Unit,
     onClearHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showClearConfirmation by remember { mutableStateOf(false) }
+    var selectedTabIndex by remember { mutableStateOf(0) }
+    
+    // Rectangle shape for buttons
+    val buttonShape = RoundedCornerShape(8.dp)
 
     if (showClearConfirmation) {
         AlertDialog(
@@ -74,37 +81,126 @@ fun HistoryScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // The extracted history list
+            // The extracted history list or graph
             Box(
                 modifier = Modifier
                     .weight(1f) // Take available space
                     .fillMaxWidth()
             ) {
-                 PartyResultsListContent(results = partyResults)
+                if (selectedTabIndex == 0) {
+                    PartyResultsListContent(results = partyResults)
+                } else {
+                    com.example.equalizer.ui.components.HistoryGraphContent(results = partyResults)
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Actions - OK and CLEAR buttons
+            // Actions - Tabs on Left, OK and CLEAR on Right
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
+                horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Button(
-                    onClick = onBack,
-                    modifier = Modifier.widthIn(min = 120.dp)
-                ) {
-                    Text("OK")
+                // Left: List / Graph buttons
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // List Button
+                    if (selectedTabIndex == 0) {
+                        Button(
+                            onClick = { selectedTabIndex = 0 },
+                            shape = buttonShape
+                        ) {
+                            Text("List")
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { selectedTabIndex = 0 },
+                            shape = buttonShape
+                        ) {
+                            Text("List")
+                        }
+                    }
+
+                    // Graph Button
+                    if (selectedTabIndex == 1) {
+                        Button(
+                            onClick = { selectedTabIndex = 1 },
+                            shape = buttonShape
+                        ) {
+                            Text("Graph")
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { selectedTabIndex = 1 },
+                            shape = buttonShape
+                        ) {
+                            Text("Graph")
+                        }
+                    }
                 }
 
-                Spacer(modifier = Modifier.width(16.dp))
+                // Center: Store 1 / 2 toggle
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                    val outlinedColors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.tertiary
+                    )
 
-                OutlinedButton(
-                    onClick = { showClearConfirmation = true },
-                    modifier = Modifier.widthIn(min = 120.dp)
-                ) {
-                    Text("Clear")
+                    if (activeStore == 1) {
+                        Button(
+                            onClick = { onSwitchStore(1) },
+                            shape = buttonShape,
+                            colors = colors
+                        ) {
+                            Text("Store")
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { onSwitchStore(1) },
+                            shape = buttonShape,
+                            colors = outlinedColors
+                        ) {
+                            Text("Store")
+                        }
+                    }
+
+                    if (activeStore == 2) {
+                        Button(
+                            onClick = { onSwitchStore(2) },
+                            shape = buttonShape,
+                            colors = colors
+                        ) {
+                            Text("ß-Store")
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = { onSwitchStore(2) },
+                            shape = buttonShape,
+                            colors = outlinedColors
+                        ) {
+                            Text("ß-Store")
+                        }
+                    }
+                }
+
+                // Right: Clear / OK buttons
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { showClearConfirmation = true },
+                        shape = buttonShape
+                    ) {
+                        Text("Clear")
+                    }
+
+                    Button(
+                        onClick = onBack,
+                        shape = buttonShape
+                    ) {
+                        Text("OK")
+                    }
                 }
             }
         }
@@ -141,6 +237,8 @@ fun HistoryScreenPreview() {
     NidoTheme {
         HistoryScreen(
             partyResults = dummyResults,
+            activeStore = 1,
+            onSwitchStore = {},
             onBack = {},
             onClearHistory = {}
         )

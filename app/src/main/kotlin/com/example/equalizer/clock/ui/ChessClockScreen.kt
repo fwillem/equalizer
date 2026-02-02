@@ -37,10 +37,12 @@ import androidx.compose.foundation.layout.Arrangement
 @Composable
 fun ChessClockScreen(
     state: ClocksUiState,
+    activeStore: Int,
     onPlayerPressed: (PlayerId) -> Unit,
     onReset: () -> Unit,
     onPause: () -> Unit,
     onExit: () -> Unit,
+    onBack: () -> Unit,
 ) {
     Column(
         Modifier
@@ -48,6 +50,16 @@ fun ChessClockScreen(
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
+        // Store Indicator
+        val storeName = if (activeStore == 2) "ß-Store" else "Store"
+        Text(
+            text = "Using $storeName",
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.7f),
+            textAlign = TextAlign.Center
+        )
+
         ClockCard(
             clock = state.a,
             isActive = state.active == PlayerId.A,
@@ -71,17 +83,17 @@ fun ChessClockScreen(
             verticalAlignment = Alignment.CenterVertically
 
         ) {
+            Button(onClick = onBack, modifier = Modifier.weight(0.7f)) {
+                 Text(stringResource(R.string.quit)) // Use stringResource for "Quit"
+            }
+
             if (state.paused) {
                 Button(onClick = onPause, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                    //Spacer(Modifier.width(8.dp))
-                   // Text("Resume")
                 }
             } else {
                 Button(onClick = onPause, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.Pause, contentDescription = null)
-                    // Spacer(Modifier.width(8.dp))
-                    // Text("Pause")
                 }
             }
 
@@ -228,9 +240,11 @@ fun ChessClockScreenPreview() {
             active = PlayerId.A,
             paused = false
         ),
+        activeStore = 1,
         onPlayerPressed = {},
         onReset = {},
         onPause = {},
-        onExit = {}
+        onExit = {},
+        onBack = {}
     )
 }

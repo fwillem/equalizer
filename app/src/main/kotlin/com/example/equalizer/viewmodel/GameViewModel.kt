@@ -17,6 +17,8 @@ import kotlinx.coroutines.launch
 import com.example.equalizer.utils.Debug
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
 
 class GameViewModel(app: Application) : AndroidViewModel(app), IGameViewModelPreview {
 
@@ -34,6 +36,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app), IGameViewModelPre
 
     private val _savedPartyResults = MutableStateFlow<List<PartyResult>>(emptyList())
     override val savedPartyResults: StateFlow<List<PartyResult>> = _savedPartyResults
+
+    private val _activeHistoryStore = MutableStateFlow(1)
+    override val activeHistoryStore: StateFlow<Int> = _activeHistoryStore
+
+    private var resultsJob: Job? = null
 
     // Désormais, le ViewModel expose simplement l'état du GameManager
     override val gameState = GameManager.gameState
@@ -89,15 +96,20 @@ class GameViewModel(app: Application) : AndroidViewModel(app), IGameViewModelPre
         }
 
         viewModelScope.launch {
-            NidoPreferences.partyResultsFlow(context).collect { resultsOrNull ->
-                if (resultsOrNull == null) {
-                    TRACE(INFO) { "No party results found in DataStore. Starting empty." }
-                    _savedPartyResults.value = emptyList()
-                } else {
-                    TRACE(DEBUG) { "Loaded party results from DataStore: ${resultsOrNull.size}" }
-                    TRACE(VERBOSE) {resultsOrNull.toDebugListString()}
-
-                    _savedPartyResults.value = resultsOrNull
+            NidoPreferences.activeHistoryStoreFlow(context).collect { store ->
+                _activeHistoryStore.value = store
+                // When store changes, re-boot the results flow
+                resultsJob?.cancel()
+                resultsJob = viewModelScope.launch {
+                    NidoPreferences.partyResultsFlow(context, store).collect { resultsOrNull ->
+                        if (resultsOrNull == null) {
+                            TRACE(INFO) { "No party results found in Store $store. Starting empty." }
+                            _savedPartyResults.value = emptyList()
+                        } else {
+                            TRACE(DEBUG) { "Loaded party results from Store $store: ${resultsOrNull.size}" }
+                            _savedPartyResults.value = resultsOrNull
+                        }
+                    }
                 }
             }
         }
@@ -118,8 +130,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app), IGameViewModelPre
     override fun savePartyResults(partyResults: List<PartyResult>) {
         _savedPartyResults.value = partyResults
         viewModelScope.launch {
-            NidoPreferences.setPartyResults(context, partyResults)
-            TRACE(DEBUG) { "💾 Saved party results: $partyResults" }
+            NidoPreferences.setPartyResults(context, _activeHistoryStore.value, partyResults)
+            TRACE(DEBUG) { "💾 Saved party results to Store ${_activeHistoryStore.value}: $partyResults" }
         }
     }
 
@@ -131,8 +143,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app), IGameViewModelPre
         _savedPartyResults.value = newList
 
         viewModelScope.launch {
-            NidoPreferences.setPartyResults(context, newList)
-            TRACE(DEBUG) { "💾 Saved party result. Total=${newList.size}" }
+            NidoPreferences.setPartyResults(context, _activeHistoryStore.value, newList)
+            TRACE(DEBUG) { "💾 Saved party result to Store ${_activeHistoryStore.value}. Total=${newList.size}" }
+        }
+    }
+
+    override fun saveActiveHistoryStore(store: Int) {
+        viewModelScope.launch {
+            NidoPreferences.setActiveHistoryStore(context, store)
         }
     }
 

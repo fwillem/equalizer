@@ -18,6 +18,7 @@ data class ClocksUiState(
     val limitMs: Long,             // e.g. 30 minutes => 30 * 60_000
     val active: PlayerId?,         // Whose turn is running (null when finished or idle)
     val paused: Boolean = false,   // True when clocks are paused
+    val totalElapsedMs: Long = 0L, // Total elapsed time for the game (source of truth)
     val a: ClockState,
     val b: ClockState
 ) {

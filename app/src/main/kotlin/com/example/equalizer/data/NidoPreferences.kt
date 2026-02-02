@@ -22,7 +22,11 @@ object NidoPreferences {
     private val PLAYERS_KEY = stringPreferencesKey("players_json")
     private val POINT_LIMIT_KEY = intPreferencesKey("point_limit")
     private val DEBUG_KEY = stringPreferencesKey("debug")
+    private val ACTIVE_HISTORY_STORE_KEY = intPreferencesKey("active_history_store")
     private val PARTY_RESULTS_KEY = stringPreferencesKey("party_results")
+    private val PARTY_RESULTS_KEY_2 = stringPreferencesKey("party_results_2")
+
+    private fun getResultsKey(store: Int) = if (store == 2) PARTY_RESULTS_KEY_2 else PARTY_RESULTS_KEY
 
 
     // ----- Flow for Saved Players (nullable!) -----
@@ -104,32 +108,42 @@ object NidoPreferences {
         TRACE(DEBUG) { "Saved debug to DataStore: $debug" }
     }
 
-    // Flow party Results
-    fun partyResultsFlow(context: Context): Flow<List<PartyResult>?> =
+    // Flow for active history store (1 or 2)
+    fun activeHistoryStoreFlow(context: Context): Flow<Int> =
         context.dataStore.data.map { prefs ->
-            val json = prefs[PARTY_RESULTS_KEY]
+            prefs[ACTIVE_HISTORY_STORE_KEY] ?: 1
+        }
+
+    suspend fun setActiveHistoryStore(context: Context, store: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[ACTIVE_HISTORY_STORE_KEY] = store
+        }
+    }
+
+    // Flow party Results for a specific store
+    fun partyResultsFlow(context: Context, store: Int): Flow<List<PartyResult>?> =
+        context.dataStore.data.map { prefs ->
+            val json = prefs[getResultsKey(store)]
             if (json.isNullOrBlank()) {
-                TRACE(INFO) { "No party results found in DataStore (key missing or blank)" }
+                TRACE(INFO) { "No party results found in Store $store" }
                 null
             } else {
                 try {
                     val partyResults = Json.decodeFromString<List<PartyResult>>(json)
-                    TRACE(DEBUG) { "Decoded party results from DataStore: $partyResults" }
+                    TRACE(DEBUG) { "Decoded party results from Store $store: ${partyResults.size}" }
                     partyResults
                 } catch (e: Exception) {
-                    TRACE(ERROR) { "Failed to decode party results from DataStore: $e" }
+                    TRACE(ERROR) { "Failed to decode party results from Store $store: $e" }
                     null
                 }
             }
         }
 
-
-
-            // ------- Save Party Results -------
-    suspend fun setPartyResults(context: Context, partyResults: List<PartyResult>) {
+    // Save Party Results to a specific store
+    suspend fun setPartyResults(context: Context, store: Int, partyResults: List<PartyResult>) {
         val json = Json.encodeToString(partyResults)
         context.dataStore.edit { prefs ->
-            prefs[PARTY_RESULTS_KEY] = json
+            prefs[getResultsKey(store)] = json
         }
     }
 

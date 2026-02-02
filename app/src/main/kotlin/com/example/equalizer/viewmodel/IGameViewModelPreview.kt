@@ -12,6 +12,7 @@ interface IGameViewModelPreview {
     val savedPartyResults: StateFlow<List<PartyResult>>
     val savedPointLimit: StateFlow<Int>
     val savedDebug : StateFlow<Debug>
+    val activeHistoryStore: StateFlow<Int>
 
     // Methods that MainScreen needs to call
     fun updateGameState(newState: GameState)
@@ -21,6 +22,7 @@ interface IGameViewModelPreview {
     fun saveDebug (debug: Debug)
     fun appendPartyResult(result: PartyResult)
     fun savePartyResults(partyResults: List<PartyResult>)
+    fun saveActiveHistoryStore(store: Int)
 
 
     // Add any other methods from GameViewModel that MainScreen directly calls
