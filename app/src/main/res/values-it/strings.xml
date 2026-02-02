@@ -52,4 +52,34 @@
     <string name="banner_play">%1$s gioca</string>
     <string name="play_online">Play Online</string>
     <string name="gameclock">Orologio di gioco</string>
+    <!-- Clock Strings -->
+    <string name="store_beta">ß-Store</string>
+    <string name="store_normal">Store</string>
+    <string name="using_store">Usa %1$s</string>
+    <string name="reset">Resetta</string>
+    <string name="clock_tap_hint">Tocca quando hai finito</string>
+    <string name="clock_waiting">In attesa…</string>
+    <string name="clock_paused">In pausa</string>
+    <string name="clock_lost">Perso per tempo</string>
+    <string name="clock_stats_format">Totale: %1$s • Mosse: %2$d • Media: %3$s</string>
+    <string name="game_history_title">Cronologia partite</string>
+    <string name="no_games_recorded">Nessuna partita registrata.</string>
+    <string name="total_duration_label">Totale: %1$s</string>
+    <string name="moves_count_fmt">%1$d mosse</string>
+    <string name="moves_count_draw_fmt">%1$d mosse (Parità)</string>
+    <string name="score_points_fmt">%1$d punti</string>
+    <string name="time_avg_format">Tempo: %1$s • Media: %2$s</string>
+    <string name="who_won">Chi ha vinto?</string>
+    <string name="enter_valid_scores">Inserisci punteggi validi</string>
+    <string name="player_won_fmt">%1$s ha vinto</string>
+    <string name="draw">Parità</string>
+    <string name="reset_counters_title">Resettare i contatori?</string>
+    <string name="reset_counters_msg">Questo cancellerà timer e statistiche. Continuare?</string>
+    <string name="game_summary_title">Riepilogo partita</string>
+    <string name="history_button">Cronologia</string>
+    <string name="clear">Cancella</string>
+    <string name="clear_history_title">Cancellare cronologia?</string>
+    <string name="clear_history_msg">Sei sicuro? Non si può annullare.</string>
+    <string name="list_view">Elenco</string>
+    <string name="graph_view">Grafico</string>
 </resources>

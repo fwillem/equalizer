@@ -51,7 +51,7 @@ fun PartyResultsListDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Game History",
+                        text = stringResource(R.string.game_history_title),
                         style = MaterialTheme.typography.headlineMedium
                     )
                     IconButton(onClick = onDismiss) {
@@ -78,7 +78,7 @@ fun PartyResultsListContent(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "No games recorded yet.",
+                text = stringResource(R.string.no_games_recorded),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -117,16 +117,16 @@ fun PartyResultItem(result: PartyResult) {
                 )
                 
                 Text(
-                    text = "Total: ${formatDuration(result.totalDuration)}",
+                    text = stringResource(R.string.total_duration_label, formatDuration(result.totalDuration)),
                     style = MaterialTheme.typography.labelMedium
                 )
 
                 // Winner Moves (displayed here instead of under player)
                 // Winner Moves (displayed here instead of under player)
                  val movesText = when (result.winner) {
-                     PlayerId.A -> "${result.aMoves} moves"
-                     PlayerId.B -> "${result.bMoves} moves"
-                     null -> "${result.aMoves} moves (Draw)"
+                     PlayerId.A -> stringResource(R.string.moves_count_fmt, result.aMoves)
+                     PlayerId.B -> stringResource(R.string.moves_count_fmt, result.bMoves)
+                     null -> stringResource(R.string.moves_count_draw_fmt, result.aMoves)
                  }
                  Text(
                     text = movesText,
@@ -190,7 +190,7 @@ fun PlayerInfo(
 
         // Score
         Text(
-            text = "$score points",
+            text = stringResource(R.string.score_points_fmt, score),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (isWinner) FontWeight.Bold else FontWeight.Normal,
             color = if (isWinner) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
@@ -199,8 +199,10 @@ fun PlayerInfo(
         Spacer(modifier = Modifier.height(2.dp))
 
         // Total time and Average time on same line
+        val timeStr = formatDuration(playTime)
+        val avgStr = formatDuration(avgTime)
         Text(
-            text = "Time: ${formatDuration(playTime)} • Avg: ${formatDuration(avgTime)}",
+            text = stringResource(R.string.time_avg_format, timeStr, avgStr),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

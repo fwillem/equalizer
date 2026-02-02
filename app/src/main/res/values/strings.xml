@@ -58,4 +58,34 @@
     <string name="game_counter">Game Counter</string>
 
 
+    <!-- Clock Strings -->
+    <string name="store_beta">ß-Store</string>
+    <string name="store_normal">Store</string>
+    <string name="using_store">Using %1$s</string>
+    <string name="reset">Reset</string>
+    <string name="clock_tap_hint">Tap when your move is done</string>
+    <string name="clock_waiting">Waiting…</string>
+    <string name="clock_paused">Paused</string>
+    <string name="clock_lost">Lost on time</string>
+    <string name="clock_stats_format">Total: %1$s • Moves: %2$d • Avg: %3$s</string>
+    <string name="game_history_title">Game History</string>
+    <string name="no_games_recorded">No games recorded yet.</string>
+    <string name="total_duration_label">Total: %1$s</string>
+    <string name="moves_count_fmt">%1$d moves</string>
+    <string name="moves_count_draw_fmt">%1$d moves (Draw)</string>
+    <string name="score_points_fmt">%1$d points</string>
+    <string name="time_avg_format">Time: %1$s • Avg: %2$s</string>
+    <string name="who_won">Who won?</string>
+    <string name="enter_valid_scores">Enter valid scores</string>
+    <string name="player_won_fmt">%1$s won</string>
+    <string name="draw">Draw</string>
+    <string name="reset_counters_title">Reset the counters?</string>
+    <string name="reset_counters_msg">This will clear both timers and session stats. Do you want to proceed?</string>
+    <string name="game_summary_title">Game summary</string>
+    <string name="history_button">History</string>
+    <string name="clear">Clear</string>
+    <string name="clear_history_title">Clear History?</string>
+    <string name="clear_history_msg">Are you sure you want to delete all game history? This cannot be undone.</string>
+    <string name="list_view">List</string>
+    <string name="graph_view">Graph</string>
 </resources>

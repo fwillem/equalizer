@@ -50,6 +50,7 @@ fun EqualizerApp(
 
             AppScreen.Routes.LANDING -> LandingScreen(
                 onSetup = { currentRoute.value = AppScreen.Routes.SETUP },
+                onHistory = { currentRoute.value = AppScreen.Routes.HISTORY },
                 onCounterScreen = {
                     currentRoute.value = AppScreen.Routes.COUNTER_SCREEN
                 },
@@ -60,8 +61,24 @@ fun EqualizerApp(
             )
 
             AppScreen.Routes.SETUP -> {
+                val savedPlayers by viewModel.savedPlayers.collectAsState()
                 val activeStore by viewModel.activeHistoryStore.collectAsState()
-                HistoryScreen(
+                
+                com.example.equalizer.ui.screens.SetupScreen(
+                    savedPlayers = savedPlayers,
+                    activeStore = activeStore,
+                    onSavePlayers = { viewModel.savePlayers(it) },
+                    onSwitchStore = { viewModel.saveActiveHistoryStore(it) },
+                    onViewHistory = { currentRoute.value = AppScreen.Routes.HISTORY },
+                    onDone = { currentRoute.value = AppScreen.Routes.LANDING },
+                    onCancel = { currentRoute.value = AppScreen.Routes.LANDING },
+                    modifier = modifier.padding(innerPadding)
+                )
+            }
+            
+            AppScreen.Routes.HISTORY -> {
+                 val activeStore by viewModel.activeHistoryStore.collectAsState()
+                 HistoryScreen(
                     partyResults = partyResults,
                     activeStore = activeStore,
                     onSwitchStore = { viewModel.saveActiveHistoryStore(it) },

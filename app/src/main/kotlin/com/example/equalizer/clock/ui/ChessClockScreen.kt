@@ -52,9 +52,9 @@ fun ChessClockScreen(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         // Store Indicator
-        val storeName = if (activeStore == 2) "ß-Store" else "Store"
+        val storeName = if (activeStore == 2) stringResource(R.string.store_beta) else stringResource(R.string.store_normal)
         Text(
-            text = "Using $storeName",
+            text = stringResource(R.string.using_store, storeName),
             modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
             style = MaterialTheme.typography.labelSmall,
             color = Color.White.copy(alpha = 0.7f),
@@ -98,7 +98,7 @@ fun ChessClockScreen(
                 }
             }
 
-            Button(onClick = onReset, modifier = Modifier.weight(1f)) { Text("Reset") }
+            Button(onClick = onReset, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.reset)) }
 
             // Actions
                 Button(
@@ -178,17 +178,20 @@ private fun ClockCard(
                 val completedMs = clock.totalMs - if (clock.running) clock.turnMs else 0L
                 val avgMs = if (clock.moves > 0) completedMs / clock.moves else 0L
 
+                val totalStr = formatMs(clock.totalMs)
+                val avgStr = formatMs(avgMs)
+
                 Text(
-                    text = "Total: ${formatMs(clock.totalMs)}  •  Moves: ${clock.moves}  •  Avg: ${formatMs(avgMs)}",
+                    text = stringResource(R.string.clock_stats_format, totalStr, clock.moves, avgStr),
                     style = MaterialTheme.typography.labelLarge
                 )
             }
 
             val footer = when {
-                clock.lostOnTime -> "Lost on time"
-                paused -> "Paused"
-                isActive -> "Tap when your move is done"
-                else -> "Waiting…"
+                clock.lostOnTime -> stringResource(R.string.clock_lost)
+                paused -> stringResource(R.string.clock_paused)
+                isActive -> stringResource(R.string.clock_tap_hint)
+                else -> stringResource(R.string.clock_waiting)
             }
             Text(footer, style = MaterialTheme.typography.labelMedium)
         }

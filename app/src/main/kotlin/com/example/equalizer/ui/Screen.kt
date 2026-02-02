@@ -11,9 +11,10 @@ sealed class AppScreen(val route: String) {
 
     // Object to hold route constants
     object Routes {
-        const val SPLASH = "splash_screen"
-        const val LANDING = "landing_screen"
-        const val SETUP = "setup_screen"
+        const val SPLASH = "splash"
+        const val LANDING = "landing"
+        const val SETUP = "setup"
+        const val HISTORY = "history"
         const val COUNTER_SCREEN = "counter_screen"
     }
 }

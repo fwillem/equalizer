@@ -40,8 +40,8 @@ fun HistoryScreen(
     if (showClearConfirmation) {
         AlertDialog(
             onDismissRequest = { showClearConfirmation = false },
-            title = { Text(text = "Clear History?") },
-            text = { Text(text = "Are you sure you want to delete all game history? This cannot be undone.") },
+            title = { Text(text = stringResource(R.string.clear_history_title)) },
+            text = { Text(text = stringResource(R.string.clear_history_msg)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -49,12 +49,12 @@ fun HistoryScreen(
                         showClearConfirmation = false
                     }
                 ) {
-                    Text("Clear", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.clear), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirmation = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         )
@@ -73,7 +73,7 @@ fun HistoryScreen(
             // Centered headline
             Box(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Game History",
+                    text = stringResource(R.string.game_history_title),
                     style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.align(Alignment.Center)
                 )
@@ -187,19 +187,22 @@ fun HistoryScreen(
                 }
 
                 // Right: Clear / OK buttons
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.End) {
                     OutlinedButton(
                         onClick = { showClearConfirmation = true },
-                        shape = buttonShape
+                        shape = buttonShape,
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
                     ) {
-                        Text("Clear")
+                        Text(stringResource(R.string.clear))
                     }
+
+                    Spacer(modifier = Modifier.width(16.dp))
 
                     Button(
                         onClick = onBack,
                         shape = buttonShape
                     ) {
-                        Text("OK")
+                        Text(stringResource(R.string.ok))
                     }
                 }
             }

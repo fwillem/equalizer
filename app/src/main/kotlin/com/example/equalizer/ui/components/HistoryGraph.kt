@@ -42,7 +42,7 @@ fun HistoryGraphContent(
     }
 
     val sortedResults = results.sortedBy { it.partyDateMs }
-    // Béa (Player A) -> Yellow, François (Player B) -> Blue
+    // Player A -> Yellow, Player B -> Blue
     val colorA = Color(0xFFFFD700) // Gold/Yellow
     val colorB = Color(0xFF2196F3) // Blue
 
@@ -94,9 +94,9 @@ fun HistoryGraphContent(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LegendItem(name = results.firstOrNull()?.aPlayName ?: "Player A", color = colorA)
+            LegendItem(name = results.firstOrNull()?.aPlayName ?: com.example.equalizer.utils.Constants.DEFAULT_LOCAL_PLAYER_NAME, color = colorA)
             Spacer(modifier = Modifier.width(24.dp))
-            LegendItem(name = results.firstOrNull()?.bPlayName ?: "Player B", color = colorB)
+            LegendItem(name = results.firstOrNull()?.bPlayName ?: com.example.equalizer.utils.Constants.DEFAULT_SECOND_PLAYER_NAME, color = colorB)
         }
     }
 }

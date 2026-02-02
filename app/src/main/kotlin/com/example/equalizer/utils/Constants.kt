@@ -11,9 +11,9 @@ object Constants {
     const val MAX_PARTY_RESULTS = 50
 
     // Defaults
-    const val DEFAULT_LOCAL_PLAYER_NAME = "Player 1"
+    const val DEFAULT_LOCAL_PLAYER_NAME = "Béa"
     const val DEFAULT_LOCAL_PLAYER_AVATAR = "👤"
-    const val DEFAULT_SECOND_PLAYER_NAME = "Player 2"
+    const val DEFAULT_SECOND_PLAYER_NAME = "François"
     const val DEFAULT_SECOND_PLAYER_AVATAR = "🤖"
     
     // Legacy / Unused but kept for build

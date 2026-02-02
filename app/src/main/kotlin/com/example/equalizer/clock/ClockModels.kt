@@ -29,8 +29,8 @@ data class ClocksUiState(
             limitMs: Long,
             start: PlayerId? = null,
             paused: Boolean = false,
-            aName: String? = "Béa",
-            bName: String? = "François",
+            aName: String? = com.example.equalizer.utils.Constants.DEFAULT_LOCAL_PLAYER_NAME,
+            bName: String? = com.example.equalizer.utils.Constants.DEFAULT_SECOND_PLAYER_NAME,
         ) = ClocksUiState(
             limitMs = limitMs,
             active = start,

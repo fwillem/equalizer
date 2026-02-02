@@ -51,4 +51,34 @@
     <string name="banner_play">%1$s spielt</string>
     <string name="play_online">Play Online</string>
     <string name="gameclock">Spieluhr</string>
+    <!-- Clock Strings -->
+    <string name="store_beta">ß-Store</string>
+    <string name="store_normal">Store</string>
+    <string name="using_store">Verwendet %1$s</string>
+    <string name="reset">Reset</string>
+    <string name="clock_tap_hint">Tippen, wenn Zug beendet</string>
+    <string name="clock_waiting">Warten…</string>
+    <string name="clock_paused">Pausiert</string>
+    <string name="clock_lost">Zeit abgelaufen</string>
+    <string name="clock_stats_format">Gesamt: %1$s • Züge: %2$d • Ø: %3$s</string>
+    <string name="game_history_title">Spielverlauf</string>
+    <string name="no_games_recorded">Noch keine Spiele aufgezeichnet.</string>
+    <string name="total_duration_label">Gesamt: %1$s</string>
+    <string name="moves_count_fmt">%1$d Züge</string>
+    <string name="moves_count_draw_fmt">%1$d Züge (Remis)</string>
+    <string name="score_points_fmt">%1$d Punkte</string>
+    <string name="time_avg_format">Zeit: %1$s • Ø: %2$s</string>
+    <string name="who_won">Wer hat gewonnen?</string>
+    <string name="enter_valid_scores">Gültige Punktzahlen eingeben</string>
+    <string name="player_won_fmt">%1$s hat gewonnen</string>
+    <string name="draw">Remis</string>
+    <string name="reset_counters_title">Zähler zurücksetzen?</string>
+    <string name="reset_counters_msg">Dies löscht Timer und Statistiken. Fortfahren?</string>
+    <string name="game_summary_title">Spielzusammenfassung</string>
+    <string name="history_button">Verlauf</string>
+    <string name="clear">Löschen</string>
+    <string name="clear_history_title">Verlauf löschen?</string>
+    <string name="clear_history_msg">Sind Sie sicher? Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="list_view">Liste</string>
+    <string name="graph_view">Diagramm</string>
 </resources>
