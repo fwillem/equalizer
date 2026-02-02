@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="daring_to_challenge_the_gods">¿Te atreves a desafiar a Odín ?</string>
+    <string name="daring_to_challenge_the_gods">¿Estás listo para la lucha?</string>
     <string name="play">Jugar</string>
     <string name="history">Historial</string>
     <string name="select_card_to_keep">Selecciona la carta para conservar…</string>

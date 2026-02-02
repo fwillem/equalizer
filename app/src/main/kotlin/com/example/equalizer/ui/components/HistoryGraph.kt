@@ -42,8 +42,9 @@ fun HistoryGraphContent(
     }
 
     val sortedResults = results.sortedBy { it.partyDateMs }
-    val colorA = MaterialTheme.colorScheme.primary
-    val colorB = MaterialTheme.colorScheme.secondary
+    // Béa (Player A) -> Yellow, François (Player B) -> Blue
+    val colorA = Color(0xFFFFD700) // Gold/Yellow
+    val colorB = Color(0xFF2196F3) // Blue
 
     // Zoom and pan state
     var scale by remember { mutableStateOf(1f) }
@@ -125,28 +126,35 @@ fun ScoreCanvas(
         }
     }
 
+    val dateFormat = remember { java.text.SimpleDateFormat("MMM-dd", java.util.Locale.getDefault()) }
+
     Canvas(modifier = modifier) {
         val width = size.width
         val height = size.height
         val padding = 20.dp.toPx()
-        val graphWidth = width - padding * 2
-        val graphHeight = height - padding * 2
+        val leftPadding = 40.dp.toPx() // Increased for rotated label start
+        val bottomPadding = 60.dp.toPx() // More space for rotated format
+        val graphWidth = width - leftPadding - padding
+        val graphHeight = height - padding - bottomPadding
 
         // Draw axes (Fixed)
+        // Draw axes (Fixed)
+        // X-Axis
         drawLine(
             color = Color.Gray,
-            start = Offset(padding, height - padding),
-            end = Offset(width - padding, height - padding),
+            start = Offset(leftPadding, height - bottomPadding),
+            end = Offset(width - padding, height - bottomPadding),
             strokeWidth = 2f
         )
+        // Y-Axis
         drawLine(
             color = Color.Gray,
-            start = Offset(padding, padding),
-            end = Offset(padding, height - padding),
+            start = Offset(leftPadding, padding),
+            end = Offset(leftPadding, height - bottomPadding),
             strokeWidth = 2f
         )
 
-        val pointRadius = 5.dp.toPx()
+        val pointRadius = 6.dp.toPx() // slightly larger
         val textOffset = 20f
 
         results.forEachIndexed { index, result ->
@@ -154,21 +162,16 @@ fun ScoreCanvas(
             val relX = if (results.size > 1) index.toFloat() / (results.size - 1) else 0.5f
             
             // Apply zoom and pan
-            // We want 'scale' to expand the distance between points.
-            // And offsetX to move them.
-            // We anchor at the beginning?
-            
-            // X coordinate in the graph area
             val xGraph = relX * graphWidth
             val xTransformed = xGraph * scale + offsetX
             
-            val x = padding + xTransformed
+            val x = leftPadding + xTransformed
             
-            // Y coordinates (fixed vertical scale for now, as scores usually fit)
-            val yA = height - padding - (result.aScore.toFloat() / maxScore * graphHeight)
-            val yB = height - padding - (result.bScore.toFloat() / maxScore * graphHeight)
+            // Y coordinates
+            val yA = height - bottomPadding - (result.aScore.toFloat() / maxScore * graphHeight)
+            val yB = height - bottomPadding - (result.bScore.toFloat() / maxScore * graphHeight)
 
-            // Only draw if within visible bounds (optional optimization, but good for cleanliness)
+            // Only draw if within visible bounds
             if (x >= 0 && x <= width) {
                 // Player A
                 drawCircle(color = colorA, radius = pointRadius, center = Offset(x, yA))
@@ -176,15 +179,30 @@ fun ScoreCanvas(
                 // Player B
                 drawCircle(color = colorB, radius = pointRadius, center = Offset(x, yB))
                 
-                // Draw scores
-                drawIntoCanvas {
-                    // Score A
+                drawIntoCanvas { canvas ->
+                    // Draw scores
                     textPaint.color = argbA
-                    it.nativeCanvas.drawText(result.aScore.toString(), x + textOffset, yA + pointRadius, textPaint)
+                    textPaint.textAlign = android.graphics.Paint.Align.LEFT
+                    canvas.nativeCanvas.drawText(result.aScore.toString(), x + pointRadius, yA - pointRadius, textPaint)
 
-                    // Score B
                     textPaint.color = argbB
-                    it.nativeCanvas.drawText(result.bScore.toString(), x + textOffset, yB + pointRadius, textPaint)
+                    canvas.nativeCanvas.drawText(result.bScore.toString(), x + pointRadius, yB - pointRadius, textPaint)
+                    
+                    // Draw Date Label
+                    val dateStr = dateFormat.format(java.util.Date(result.partyDateMs))
+                    textPaint.color = android.graphics.Color.BLACK
+                    textPaint.textSize = 24f // Smaller for axis labels
+                    textPaint.textAlign = android.graphics.Paint.Align.RIGHT
+                    
+                    canvas.save()
+                    // Rotate for diagonal text
+                    canvas.translate(x, height - bottomPadding + 15f)
+                    canvas.rotate(-45f)
+                    canvas.nativeCanvas.drawText(dateStr, 0f, 0f, textPaint)
+                    canvas.restore()
+                    
+                    // Reset text size for next loop (though we reset it inside)
+                    textPaint.textSize = 30f 
                 }
             }
         }

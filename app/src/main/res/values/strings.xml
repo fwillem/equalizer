@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name" translatable="false">Equalizer</string>
-    <string name="daring_to_challenge_the_gods">Daring to challenge Odin ?</string>
+    <string name="daring_to_challenge_the_gods">Are you ready to rumble ?</string>
     <string name="play">Play</string>
     <string name="history">History</string>
     <string name="select_card_to_keep">Select Card to Keep…</string>
