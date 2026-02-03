@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.example.equalizer.ui.AppScreen
-// import com.example.equalizer.ui.components.NoticeHost
 import com.example.equalizer.ui.screens.CounterScreen
 import com.example.equalizer.ui.screens.HistoryScreen
 import com.example.equalizer.ui.screens.LandingScreen
@@ -33,6 +32,8 @@ fun EqualizerApp(
 
     // Current navigation route
     val currentRoute = rememberSaveable { mutableStateOf(initialRoute) }
+    // Store previous route to return correctly from History
+    val previousRoute = rememberSaveable { mutableStateOf<String?>(null) }
 
     // Activity handle (used for exit)
     val context = LocalContext.current
@@ -50,7 +51,10 @@ fun EqualizerApp(
 
             AppScreen.Routes.LANDING -> LandingScreen(
                 onSetup = { currentRoute.value = AppScreen.Routes.SETUP },
-                onHistory = { currentRoute.value = AppScreen.Routes.HISTORY },
+                onHistory = { 
+                    previousRoute.value = AppScreen.Routes.LANDING
+                    currentRoute.value = AppScreen.Routes.HISTORY 
+                },
                 onCounterScreen = {
                     currentRoute.value = AppScreen.Routes.COUNTER_SCREEN
                 },
@@ -69,7 +73,10 @@ fun EqualizerApp(
                     activeStore = activeStore,
                     onSavePlayers = { viewModel.savePlayers(it) },
                     onSwitchStore = { viewModel.saveActiveHistoryStore(it) },
-                    onViewHistory = { currentRoute.value = AppScreen.Routes.HISTORY },
+                    onViewHistory = { 
+                        previousRoute.value = AppScreen.Routes.SETUP
+                        currentRoute.value = AppScreen.Routes.HISTORY 
+                    },
                     onDone = { currentRoute.value = AppScreen.Routes.LANDING },
                     onCancel = { currentRoute.value = AppScreen.Routes.LANDING },
                     modifier = modifier.padding(innerPadding)
@@ -82,7 +89,9 @@ fun EqualizerApp(
                     partyResults = partyResults,
                     activeStore = activeStore,
                     onSwitchStore = { viewModel.saveActiveHistoryStore(it) },
-                    onBack = { currentRoute.value = AppScreen.Routes.LANDING },
+                    onBack = { 
+                        currentRoute.value = previousRoute.value ?: AppScreen.Routes.LANDING
+                    },
                     onClearHistory = {
                         TRACE(com.example.equalizer.utils.TraceLogLevel.DEBUG) { "Clearing game history in store $activeStore..." }
                         viewModel.savePartyResults(emptyList())
@@ -113,7 +122,6 @@ fun EqualizerApp(
     }
 
     // ── Global UI Components ──
-    // NoticeHost removed as it was part of Equalizer game logic
 
     // ── Quit Dialog ──
     if (showQuitDialog) {

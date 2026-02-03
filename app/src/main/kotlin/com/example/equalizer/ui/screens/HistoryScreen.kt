@@ -208,10 +208,6 @@ fun HistoryScreen(
             }
         }
         
-        Row(modifier = Modifier.align(Alignment.BottomEnd)) {
-            Spacer(modifier = Modifier.weight(1f))
-            VersionLabel(modifier = Modifier.align(Alignment.CenterVertically), option = VersionOptions.TAG)
-        }
     }
 }
 

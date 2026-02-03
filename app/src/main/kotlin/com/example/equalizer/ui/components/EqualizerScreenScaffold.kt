@@ -39,6 +39,7 @@ fun EqualizerScreenScaffold(
     cardInnerPaddingVertical: Dp = 32.dp,
     maxContentWidth: Dp? = null,   // 👈 Pass null for "unconstrained"
     maxContentHeight: Dp? = null,  // 👈 Pass null for "unconstrained"
+    showVersion: Boolean = true,
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
@@ -86,6 +87,14 @@ fun EqualizerScreenScaffold(
                     )
             ) {
                 content()
+            }
+
+            // Version Label (optional)
+            if (showVersion) {
+                VersionLabel(
+                    modifier = Modifier.align(Alignment.BottomEnd), // Already padded by cardInnerPadding
+                    option = VersionOptions.TAG
+                )
             }
         }
     }

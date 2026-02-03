@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import com.example.equalizer.R
 import com.example.equalizer.data.SavedPlayer
 import com.example.equalizer.ui.components.EqualizerScreenScaffold
-// import com.example.equalizer.ui.components.SectionHeader // Removed
 import com.example.equalizer.ui.components.VersionLabel
 import com.example.equalizer.ui.components.VersionOptions
 import com.example.equalizer.ui.preview.EqualizerPreview
@@ -98,53 +97,56 @@ fun SetupScreen(
             
             // --- Row 2: Store / Language / History ---
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max), // Force all children to same height
+                verticalAlignment = Alignment.CenterVertically // Align containers
             ) {
                 // 1. Storage Selection (Left)
-                Column(modifier = Modifier.weight(1f)) {
-                     Text(
-                        text = stringResource(R.string.storage),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
+                com.example.equalizer.ui.components.LabelledContainer(
+                    label = stringResource(R.string.storage),
+                    labelBackgroundColor = com.example.equalizer.ui.theme.EqualizerColors.LandingMainBackground, // Match card background
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight() // Fill the Intrinsic Height
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Start
+                        horizontalArrangement = Arrangement.Center // Center buttons in the container
                     ) {
                         val selectedColors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                             contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                         )
+                        // Use compact buttons to fit
                          if (activeStore == 1) {
                              Button(
                                  onClick = { /* Do nothing */ },
                                  colors = selectedColors,
-                                 contentPadding = PaddingValues(horizontal = 8.dp),
-                                 modifier = Modifier.height(36.dp)
-                             ) { Text(stringResource(R.string.storage_normal)) }
+                                 contentPadding = PaddingValues(horizontal = 4.dp), // Reduce padding
+                                 modifier = Modifier.height(36.dp).weight(1f)
+                             ) { Text(stringResource(R.string.storage_normal), style = MaterialTheme.typography.labelSmall) }
                         } else {
                              OutlinedButton(
                                  onClick = { onSwitchStore(1) },
-                                 contentPadding = PaddingValues(horizontal = 8.dp),
-                                 modifier = Modifier.height(36.dp)
-                             ) { Text(stringResource(R.string.storage_normal)) }
+                                 contentPadding = PaddingValues(horizontal = 4.dp),
+                                 modifier = Modifier.height(36.dp).weight(1f)
+                             ) { Text(stringResource(R.string.storage_normal), style = MaterialTheme.typography.labelSmall) }
                         }
                         Spacer(modifier = Modifier.width(4.dp))
                         if (activeStore == 2) {
                             Button(
                                 onClick = { /* Do nothing */ },
                                 colors = selectedColors,
-                                contentPadding = PaddingValues(horizontal = 8.dp),
-                                modifier = Modifier.height(36.dp)
-                            ) { Text(stringResource(R.string.storage_beta)) }
+                                contentPadding = PaddingValues(horizontal = 4.dp),
+                                modifier = Modifier.height(36.dp).weight(1f)
+                            ) { Text(stringResource(R.string.storage_beta), style = MaterialTheme.typography.labelSmall) }
                         } else {
                             OutlinedButton(
                                 onClick = { onSwitchStore(2) },
-                                contentPadding = PaddingValues(horizontal = 8.dp),
-                                modifier = Modifier.height(36.dp)
-                            ) { Text(stringResource(R.string.storage_beta)) }
+                                contentPadding = PaddingValues(horizontal = 4.dp),
+                                modifier = Modifier.height(36.dp).weight(1f)
+                            ) { Text(stringResource(R.string.storage_beta), style = MaterialTheme.typography.labelSmall) }
                         }
                     }
                 }
@@ -152,14 +154,13 @@ fun SetupScreen(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 // 2. Language Selection (Middle)
-                Column(modifier = Modifier.weight(1f)) {
-                     Text(
-                        text = stringResource(R.string.language),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    
+                com.example.equalizer.ui.components.LabelledContainer(
+                    label = stringResource(R.string.language),
+                    labelBackgroundColor = com.example.equalizer.ui.theme.EqualizerColors.LandingMainBackground, // Match card background
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight() // Fill the Intrinsic Height
+                ) {
                     val currentLangCode = LocaleUtils.getSavedLanguage(context) ?: AppLanguage.ENGLISH.code
                     LanguagePicker(
                         selectedLanguage = currentLangCode,
@@ -179,21 +180,19 @@ fun SetupScreen(
                 Spacer(modifier = Modifier.width(8.dp))
                 
                 // 3. History Button (Right)
-                // Using a column to align roughly with the labels + controls structure
-                Column(modifier = Modifier.weight(1f)) {
-                    // Invisible label to push button down to align with other controls
-                    Text(
-                        text = " ",
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    
+                com.example.equalizer.ui.components.LabelledContainer(
+                     label = stringResource(R.string.history),
+                     labelBackgroundColor = com.example.equalizer.ui.theme.EqualizerColors.LandingMainBackground, // Match card background
+                     modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight() // Fill the Intrinsic Height
+                ) {
                     OutlinedButton(
                         onClick = onViewHistory,
-                        modifier = Modifier.fillMaxWidth().height(36.dp), // Match height of other buttons
+                        modifier = Modifier.fillMaxWidth().height(48.dp), // Standard clickable height inside container
                         contentPadding = PaddingValues(horizontal = 8.dp)
                     ) {
-                        Text(stringResource(R.string.history_button))
+                        Text(stringResource(R.string.view_button_label))
                     }
                 }
             }
@@ -225,11 +224,7 @@ fun SetupScreen(
             }
         }
         
-        // Version Label at bottom right
-        Row(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
-            Spacer(modifier = Modifier.weight(1f))
-            VersionLabel(modifier = Modifier.align(Alignment.CenterVertically), option = VersionOptions.TAG)
-        }
+        
     }
 }
 

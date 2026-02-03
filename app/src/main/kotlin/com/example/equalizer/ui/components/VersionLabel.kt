@@ -33,11 +33,14 @@ fun VersionLabel(
     val buildTime = stringResource(R.string.build_time)
     val gitTag = stringResource(R.string.git_tag)
 
+    val schemaVersion = com.example.equalizer.data.MigrationManager.CURRENT_SCHEMA_VERSION
+    val suffix = "-$schemaVersion"
+
     val label = when (option) {
-        VersionOptions.FULL -> "$branchName ($buildTime)"
-        VersionOptions.SHORT -> branchName
-        VersionOptions.DATE -> buildTime
-        VersionOptions.TAG -> gitTag
+        VersionOptions.FULL -> "$branchName$suffix ($buildTime)"
+        VersionOptions.SHORT -> "$branchName$suffix"
+        VersionOptions.DATE -> buildTime // Date stays purely date
+        VersionOptions.TAG -> "$gitTag$suffix"
     }
 
     Text(

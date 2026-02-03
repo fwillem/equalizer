@@ -82,6 +82,7 @@ fun CounterScreen(
         outerPaddingVertical= 8.dp,
         cardInnerPaddingHorizontal = 8.dp,
         cardInnerPaddingVertical= 8.dp,
+        showVersion = false
     ) {
         Column(
             modifier = modifier

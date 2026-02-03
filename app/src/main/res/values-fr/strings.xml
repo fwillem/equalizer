@@ -93,5 +93,6 @@
     <string name="storage_normal">Normal</string>
     <string name="storage_beta">Bêta</string>
     <string name="language">Langue</string>
+    <string name="view_button_label">Voir</string>
     <string name="confirm">Confirmer</string>
 </resources>
