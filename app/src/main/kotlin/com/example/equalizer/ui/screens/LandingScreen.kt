@@ -102,10 +102,10 @@ fun LandingScreen(
                             onClick = onHistory,
                             modifier = Modifier.fillMaxWidth()
                         ) { Text(text = stringResource(R.string.history)) }
-                         Button(
+                        Button(
                             onClick = onSetup,
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text(text = "Setup") }
+                        ) { Text(text = stringResource(R.string.settings)) }
                         Button(
                             onClick = onQuit,
                             modifier = Modifier.fillMaxWidth()

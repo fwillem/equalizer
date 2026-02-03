@@ -79,7 +79,10 @@ class ClockManager(
         carryB = 0L
         gameStartAtMs = null
         pauseStartAtMs = null
+        gameStartAtMs = null
+        pauseStartAtMs = null
         accumulatedPauseMs = 0L
+        gameStarter = null
 
         // Requires ClockModels.kt: initial(..., aName, bName)
         _ui.value = ClocksUiState.initial(
@@ -102,6 +105,9 @@ class ClockManager(
     private var gameStartAtMs: Long? = null          // wall-clock (elapsedRealtime) at first move
     private var pauseStartAtMs: Long? = null         // when we entered pause
     private var accumulatedPauseMs: Long = 0L        // total pause time (excl. ongoing pause slice)
+
+    // 🟠 Who started the game?
+    private var gameStarter: PlayerId? = null
 
     /** Start immediately with a given limit and starting player. */
     fun playSound(sound: SoundEffect) {
@@ -128,7 +134,10 @@ class ClockManager(
         )
 
         // Start-of-session marker if not already set
-        if (gameStartAtMs == null) gameStartAtMs = SystemClock.elapsedRealtime()
+        if (gameStartAtMs == null) {
+            gameStartAtMs = SystemClock.elapsedRealtime()
+            gameStarter = start // Explicit start call defines starter
+        }
 
         // Snap + carry for the starting player; turn starts at 0ms (no visual catch-up)
         _ui.update { s ->
@@ -155,7 +164,10 @@ class ClockManager(
 
         // Idle → start
         if (cur.active == null) {
-            if (gameStartAtMs == null) gameStartAtMs = SystemClock.elapsedRealtime()
+            if (gameStartAtMs == null) {
+                gameStartAtMs = SystemClock.elapsedRealtime()
+                gameStarter = player // Implicit start via tap defines starter
+            }
             _ui.update { s ->
                 when (player) {
                     PlayerId.A -> {
@@ -291,7 +303,10 @@ class ClockManager(
         carryB = 0L
         gameStartAtMs = null
         pauseStartAtMs = null
+        gameStartAtMs = null
+        pauseStartAtMs = null
         accumulatedPauseMs = 0L
+        gameStarter = null
 
         // Uses helper from ClockModels.kt
         _ui.value = ClocksUiState.resetTimers(
@@ -410,7 +425,8 @@ class ClockManager(
             aAvgMs = aAvg,
             bAvgMs = bAvg,
             aName = s.a.name,
-            bName = s.b.name
+            bName = s.b.name,
+            starter = gameStarter
         )
     }
 
@@ -430,4 +446,5 @@ data class GameStats(
     val bAvgMs: Long,
     val aName: String? = null,
     val bName: String? = null,
+    val starter: PlayerId? = null
 )

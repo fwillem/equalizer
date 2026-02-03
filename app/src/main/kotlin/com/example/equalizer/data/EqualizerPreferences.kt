@@ -25,6 +25,7 @@ object EqualizerPreferences {
     private val ACTIVE_HISTORY_STORE_KEY = intPreferencesKey("active_history_store")
     private val PARTY_RESULTS_KEY = stringPreferencesKey("party_results")
     private val PARTY_RESULTS_KEY_2 = stringPreferencesKey("party_results_2")
+    private val SCHEMA_VERSION_KEY = intPreferencesKey("schema_version")
 
     private fun getResultsKey(store: Int) = if (store == 2) PARTY_RESULTS_KEY_2 else PARTY_RESULTS_KEY
 
@@ -145,6 +146,28 @@ object EqualizerPreferences {
         context.dataStore.edit { prefs ->
             prefs[getResultsKey(store)] = json
         }
+    }
+
+    // --- Schema Version Support ---
+
+    /**
+     * Reads the current schema version.
+     * Returns 0 (or missing) if no version is stored.
+     */
+    fun schemaVersionFlow(context: Context): Flow<Int> {
+        return context.dataStore.data.map { preferences ->
+            preferences[SCHEMA_VERSION_KEY] ?: 0
+        }
+    }
+
+    suspend fun setSchemaVersion(context: Context, version: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[SCHEMA_VERSION_KEY] = version
+        }
+    }
+
+    suspend fun debugClearAll(context: Context) {
+        context.dataStore.edit { it.clear() }
     }
 
 }

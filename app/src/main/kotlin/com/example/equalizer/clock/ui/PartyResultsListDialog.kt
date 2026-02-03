@@ -122,17 +122,32 @@ fun PartyResultItem(result: PartyResult) {
                 )
 
                 // Winner Moves (displayed here instead of under player)
-                // Winner Moves (displayed here instead of under player)
-                 val movesText = when (result.winner) {
-                     PlayerId.A -> stringResource(R.string.moves_count_fmt, result.aMoves)
-                     PlayerId.B -> stringResource(R.string.moves_count_fmt, result.bMoves)
-                     null -> stringResource(R.string.moves_count_draw_fmt, result.aMoves)
+                 val movesCount = kotlin.math.max(result.aMoves, result.bMoves)
+                 val movesText = if (result.winner == null) {
+                     stringResource(R.string.moves_count_draw_fmt, movesCount)
+                 } else {
+                     stringResource(R.string.moves_count_fmt, movesCount)
                  }
-                 Text(
+                Text(
                     text = movesText,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold
                 )
+
+                // Starter (Tiny line below moves)
+                val starterName = when (result.starter) {
+                    PlayerId.A -> result.aPlayName
+                    PlayerId.B -> result.bPlayName
+                    null -> null
+                }
+                if (starterName != null) {
+                   Text(
+                       text = stringResource(R.string.starter_label, starterName),
+                       style = MaterialTheme.typography.labelSmall,
+                       fontWeight = FontWeight.Normal,
+                       color = MaterialTheme.colorScheme.onSurfaceVariant
+                   )
+                }
             }
 
             Spacer(modifier = Modifier.width(8.dp))

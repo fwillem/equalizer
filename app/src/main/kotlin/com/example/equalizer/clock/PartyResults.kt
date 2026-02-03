@@ -20,5 +20,6 @@ data class PartyResult (
     val winner : PlayerId?,
     val aScore: Int = 0,
     val bScore: Int = 0,
+    val starter: PlayerId? = null // Who started the game? (Added in Schema v2)
 )
 

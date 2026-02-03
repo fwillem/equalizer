@@ -39,6 +39,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var resultsJob: Job? = null
 
     init {
+        // --- DATA MIGRATION CHECK ---
+        viewModelScope.launch {
+            com.example.equalizer.data.MigrationManager.checkAndMigrate(context)
+        }
+
         // Load DataStore values as soon as ViewModel is created!
         viewModelScope.launch {
             EqualizerPreferences.playersFlow(context).collect { playersOrNull ->

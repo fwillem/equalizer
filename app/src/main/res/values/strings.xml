@@ -88,4 +88,15 @@
     <string name="clear_history_msg">Are you sure you want to delete all game history? This cannot be undone.</string>
     <string name="list_view">List</string>
     <string name="graph_view">Graph</string>
+    <string name="starter_label">Started by: %1$s</string>
+    
+    <!-- Settings Screen -->
+    <string name="settings">Settings</string>
+    <string name="player_1">Player 1</string>
+    <string name="player_2">Player 2</string>
+    <string name="storage">Storage</string>
+    <string name="storage_normal">Normal</string>
+    <string name="storage_beta">Beta</string>
+    <string name="language">Language</string>
+    <string name="confirm">Confirm</string>
 </resources>

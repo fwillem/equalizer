@@ -83,4 +83,15 @@
     <string name="clear_history_msg">Voulez-vous vraiment effacer tout l\'historique ? Cette action est irréversible.</string>
     <string name="list_view">Liste</string>
     <string name="graph_view">Graphique</string>
+    <string name="starter_label">Commencé par : %1$s</string>
+    
+    <!-- Settings Screen -->
+    <string name="settings">Paramètres</string>
+    <string name="player_1">Joueur 1</string>
+    <string name="player_2">Joueur 2</string>
+    <string name="storage">Stockage</string>
+    <string name="storage_normal">Normal</string>
+    <string name="storage_beta">Bêta</string>
+    <string name="language">Langue</string>
+    <string name="confirm">Confirmer</string>
 </resources>

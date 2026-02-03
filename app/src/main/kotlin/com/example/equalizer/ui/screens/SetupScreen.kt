@@ -65,7 +65,7 @@ fun SetupScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Settings",
+                text = stringResource(R.string.settings),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -80,7 +80,7 @@ fun SetupScreen(
                 OutlinedTextField(
                     value = player1Name,
                     onValueChange = { player1Name = it },
-                    label = { Text("Player 1") }, // Simplified label for compactness
+                    label = { Text(stringResource(R.string.player_1)) }, // Simplified label for compactness
                     modifier = Modifier.weight(1f),
                     singleLine = true
                 )
@@ -88,7 +88,7 @@ fun SetupScreen(
                 OutlinedTextField(
                     value = player2Name,
                     onValueChange = { player2Name = it },
-                    label = { Text("Player 2") },
+                    label = { Text(stringResource(R.string.player_2)) },
                     modifier = Modifier.weight(1f),
                     singleLine = true
                 )
@@ -104,7 +104,7 @@ fun SetupScreen(
                 // 1. Storage Selection (Left)
                 Column(modifier = Modifier.weight(1f)) {
                      Text(
-                        text = "Storage",
+                        text = stringResource(R.string.storage),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -123,13 +123,13 @@ fun SetupScreen(
                                  colors = selectedColors,
                                  contentPadding = PaddingValues(horizontal = 8.dp),
                                  modifier = Modifier.height(36.dp)
-                             ) { Text("Normal") }
+                             ) { Text(stringResource(R.string.storage_normal)) }
                         } else {
                              OutlinedButton(
                                  onClick = { onSwitchStore(1) },
                                  contentPadding = PaddingValues(horizontal = 8.dp),
                                  modifier = Modifier.height(36.dp)
-                             ) { Text("Normal") }
+                             ) { Text(stringResource(R.string.storage_normal)) }
                         }
                         Spacer(modifier = Modifier.width(4.dp))
                         if (activeStore == 2) {
@@ -138,13 +138,13 @@ fun SetupScreen(
                                 colors = selectedColors,
                                 contentPadding = PaddingValues(horizontal = 8.dp),
                                 modifier = Modifier.height(36.dp)
-                            ) { Text("Beta") }
+                            ) { Text(stringResource(R.string.storage_beta)) }
                         } else {
                             OutlinedButton(
                                 onClick = { onSwitchStore(2) },
                                 contentPadding = PaddingValues(horizontal = 8.dp),
                                 modifier = Modifier.height(36.dp)
-                            ) { Text("Beta") }
+                            ) { Text(stringResource(R.string.storage_beta)) }
                         }
                     }
                 }
@@ -154,7 +154,7 @@ fun SetupScreen(
                 // 2. Language Selection (Middle)
                 Column(modifier = Modifier.weight(1f)) {
                      Text(
-                        text = "Language",
+                        text = stringResource(R.string.language),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -210,7 +210,7 @@ fun SetupScreen(
                     onClick = onCancel,
                     modifier = Modifier.weight(1f).height(50.dp)
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
                 
                 Button(
@@ -220,7 +220,7 @@ fun SetupScreen(
                     },
                     modifier = Modifier.weight(1f).height(50.dp)
                 ) {
-                    Text("Confirm")
+                    Text(stringResource(R.string.confirm))
                 }
             }
         }

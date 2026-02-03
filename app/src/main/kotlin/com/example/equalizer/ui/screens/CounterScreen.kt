@@ -231,7 +231,8 @@ fun ChessClockRoute(onDone: (PartyResult) -> Unit, onCancel: () -> Unit, partyRe
 
                     winner = selectedWinner, // Can be null (Draw)
                     aScore = scoreA,
-                    bScore = scoreB
+                    bScore = scoreB,
+                    starter = stats.starter
                 )
 
 
