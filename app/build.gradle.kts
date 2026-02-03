@@ -3,7 +3,6 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.google.services)
 }
 
 import java.io.ByteArrayOutputStream
@@ -59,7 +58,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.nido"
+        applicationId = "com.example.equalizer"
         minSdk = 25
         targetSdk = 35
         versionCode = releaseVersionCode
@@ -137,9 +136,5 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.analytics)
     implementation(libs.androidx.material.icons.extended)
-    implementation(libs.firebase.auth)
-    implementation(libs.firebase.firestore)   // ✅ via alias, cohérent
 }

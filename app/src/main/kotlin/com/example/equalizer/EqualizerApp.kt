@@ -113,7 +113,7 @@ fun EqualizerApp(
     }
 
     // ── Global UI Components ──
-    // NoticeHost removed as it was part of Nido game logic
+    // NoticeHost removed as it was part of Equalizer game logic
 
     // ── Quit Dialog ──
     if (showQuitDialog) {

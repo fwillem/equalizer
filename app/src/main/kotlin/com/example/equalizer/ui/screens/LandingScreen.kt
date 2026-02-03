@@ -16,11 +16,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.equalizer.ui.components.NidoScreenScaffold
+import com.example.equalizer.ui.components.EqualizerScreenScaffold
+import com.example.equalizer.ui.components.VersionLabel
+import com.example.equalizer.ui.components.VersionOptions
 import com.example.equalizer.ui.preview.EqualizerPreview
-import com.example.equalizer.ui.theme.NidoColors
-import com.example.equalizer.ui.theme.NidoTheme
+import com.example.equalizer.ui.theme.EqualizerColors
+import com.example.equalizer.ui.theme.EqualizerTheme
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.res.painterResource
@@ -39,7 +42,7 @@ fun LandingScreen(
     val buttonBoxSize = 300.dp
     val imageSize = buttonBoxSize.value.dp
 
-    NidoScreenScaffold {
+    EqualizerScreenScaffold {
         Column(
             modifier = Modifier
                 .fillMaxSize(),
@@ -76,12 +79,12 @@ fun LandingScreen(
                     modifier = Modifier
                         .size(buttonBoxSize)
                         .background(
-                            color = NidoColors.LandingButtonsBackground,
+                            color = EqualizerColors.LandingButtonsBackground,
                             shape = RoundedCornerShape(32.dp)
                         )
                         .border(
                             width = 4.dp,
-                            color = NidoColors.LandingMainStroke,
+                            color = EqualizerColors.LandingMainStroke,
                             shape = RoundedCornerShape(32.dp)
                         )
                         .padding(16.dp)
@@ -111,6 +114,12 @@ fun LandingScreen(
                 }
             }
         }
+        
+        // Version Label at bottom right
+        Row(modifier = Modifier.align(Alignment.BottomEnd)) {
+            Spacer(modifier = Modifier.weight(1f))
+            VersionLabel(modifier = Modifier.align(Alignment.CenterVertically), option = VersionOptions.TAG)
+        }
     }
 }
 
@@ -118,7 +127,7 @@ fun LandingScreen(
 @EqualizerPreview(name = "LandingScreen")
 @Composable
 fun LandingScreenPreview() {
-    NidoTheme {
+    EqualizerTheme {
         LandingScreen(
             onSetup = {},
             onHistory = {},

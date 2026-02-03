@@ -15,7 +15,7 @@ import com.example.equalizer.events.UiEventBridge
  *
  * Architecture tie-in:
  * - For FATAL logs, we emit an AppDialogEvent.BlueScreenOfDeath
- *   via UiEventBridge so the UI (NidoApp) can show a blocking dialog.
+ *   via UiEventBridge so the UI (EqualizerApp) can show a blocking dialog.
  *   If you prefer an immediate crash, uncomment the throw at the end.
  */
 
@@ -60,11 +60,11 @@ fun getTag(): String {
 
 /** Returns an emoji based on the trace log level. */
 fun emojiForLevel(level: TraceLogLevel): String = when (level) {
-    TraceLogLevel.VERBOSE    -> "Nido 🟡"
-    TraceLogLevel.DEBUG      -> "Nido 🟡"
-    TraceLogLevel.INFO       -> "Nido 🟡"
-    TraceLogLevel.WARNING    -> "Nido ⚠"
-    TraceLogLevel.ERROR      -> "Nido ❌"
+    TraceLogLevel.VERBOSE    -> "Equalizer 🟡"
+    TraceLogLevel.DEBUG      -> "Equalizer 🟡"
+    TraceLogLevel.INFO       -> "Equalizer 🟡"
+    TraceLogLevel.WARNING    -> "Equalizer ⚠"
+    TraceLogLevel.ERROR      -> "Equalizer ❌"
     TraceLogLevel.FATAL      -> "\uD83D\uDC80" // Skull emoji
 }
 

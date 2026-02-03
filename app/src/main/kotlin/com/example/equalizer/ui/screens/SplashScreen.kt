@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import com.example.equalizer.ui.components.VersionLabel
 import com.example.equalizer.ui.preview.EqualizerPreview
-import com.example.equalizer.ui.theme.NidoTheme
+import com.example.equalizer.ui.theme.EqualizerTheme
 import com.example.equalizer.utils.Constants.SPLASH_SCREEN_TIMEOUT
 import com.example.equalizer.R
 
@@ -74,7 +74,7 @@ fun SplashScreen(onExit: () -> Unit, modifier: Modifier = Modifier) {
 @EqualizerPreview(name = "SetupScreen")
 @Composable
 fun SplashScreenPreview() {
-    NidoTheme {
+    EqualizerTheme {
         SplashScreen(onExit = {})
     }
 }

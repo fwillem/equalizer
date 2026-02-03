@@ -22,7 +22,7 @@ fun copyDebugReport(
     val now = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
     val sys = "Device: ${Build.MANUFACTURER} ${Build.MODEL} (SDK ${Build.VERSION.SDK_INT}) · Locale: ${Locale.getDefault()}"
     val payload = buildString {
-        appendLine("Nido Debug Report • $now")
+        appendLine("Equalizer Debug Report • $now")
         appendLine(sys)
         appendLine()
         appendLine("TAG: $tag")
@@ -32,7 +32,7 @@ fun copyDebugReport(
         appendLine(gameStateDump.trim())
     }
     val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    cm.setPrimaryClip(ClipData.newPlainText("Nido BSOD", payload))
+    cm.setPrimaryClip(ClipData.newPlainText("Equalizer BSOD", payload))
     TRACE(INFO) { "copyDebugReport(): $tag" }
 }
 

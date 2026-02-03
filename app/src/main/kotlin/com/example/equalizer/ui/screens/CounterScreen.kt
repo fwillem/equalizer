@@ -37,7 +37,7 @@ import com.example.equalizer.clock.ui.ChessClockScreen
 // import com.example.equalizer.data.model.Player
 import com.example.equalizer.clock.SoundEffect
 import com.example.equalizer.clock.SoundVolume
-import com.example.equalizer.ui.components.NidoScreenScaffold
+import com.example.equalizer.ui.components.EqualizerScreenScaffold
 import com.example.equalizer.ui.components.SoundSideEffectHandler
 import com.example.equalizer.ui.components.SimpleNumberKeypad
 import androidx.compose.foundation.border
@@ -52,7 +52,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
-import com.example.equalizer.ui.theme.NidoTheme
+import com.example.equalizer.ui.theme.EqualizerTheme
 import com.example.equalizer.utils.Debug
 
 import com.example.equalizer.data.SavedPlayer
@@ -75,7 +75,7 @@ fun CounterScreen(
 
 
 
-    NidoScreenScaffold(
+    EqualizerScreenScaffold(
         maxContentWidth = 700.dp,
         maxContentHeight = null,
         outerPaddingHorizontal = 8.dp,
@@ -624,7 +624,7 @@ private fun formatMs(ms: Long): String {
 @Preview
 @Composable
 private fun SummaryDialogPreview() {
-    NidoTheme {
+    EqualizerTheme {
         SummaryDialog(
             stats = GameStats(
                 sinceFirstMoveMs = 123456L,

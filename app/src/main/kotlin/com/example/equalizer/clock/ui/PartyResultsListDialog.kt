@@ -200,7 +200,7 @@ fun PlayerInfo(
 
         // Total time and Average time on same line
         val timeStr = formatDuration(playTime)
-        val avgStr = formatDuration(avgTime)
+        val avgStr = formatPreciseDuration(avgTime)
         Text(
             text = stringResource(R.string.time_avg_format, timeStr, avgStr),
             style = MaterialTheme.typography.bodySmall,
@@ -219,6 +219,11 @@ private fun formatDuration(ms: Long): String {
     val m = totalSeconds / 60
     val s = totalSeconds % 60
     return "%02d:%02d".format(m, s)
+}
+
+private fun formatPreciseDuration(ms: Long): String {
+    val sec = ms / 1000.0
+    return "%.2fs".format(sec)
 }
 
 @androidx.compose.ui.tooling.preview.Preview

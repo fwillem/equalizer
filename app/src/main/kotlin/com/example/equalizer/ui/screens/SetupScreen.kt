@@ -14,10 +14,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.equalizer.R
 import com.example.equalizer.data.SavedPlayer
-import com.example.equalizer.ui.components.NidoScreenScaffold
+import com.example.equalizer.ui.components.EqualizerScreenScaffold
 // import com.example.equalizer.ui.components.SectionHeader // Removed
+import com.example.equalizer.ui.components.VersionLabel
+import com.example.equalizer.ui.components.VersionOptions
 import com.example.equalizer.ui.preview.EqualizerPreview
-import com.example.equalizer.ui.theme.NidoTheme
+import com.example.equalizer.ui.theme.EqualizerTheme
 import com.example.equalizer.utils.AppLanguage
 import com.example.equalizer.utils.LanguagePicker
 import com.example.equalizer.utils.LocaleUtils
@@ -51,7 +53,7 @@ fun SetupScreen(
         }
     }
 
-    NidoScreenScaffold(
+    EqualizerScreenScaffold(
         cardInnerPaddingVertical = 16.dp,
         maxContentWidth = 600.dp,
         maxContentHeight = null
@@ -222,6 +224,12 @@ fun SetupScreen(
                 }
             }
         }
+        
+        // Version Label at bottom right
+        Row(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
+            Spacer(modifier = Modifier.weight(1f))
+            VersionLabel(modifier = Modifier.align(Alignment.CenterVertically), option = VersionOptions.TAG)
+        }
     }
 }
 
@@ -232,7 +240,7 @@ fun SetupScreenPreview() {
          SavedPlayer("Alice", "A", com.example.equalizer.data.model.PlayerType.LOCAL),
          SavedPlayer("Bob", "B", com.example.equalizer.data.model.PlayerType.AI)
     )
-    NidoTheme {
+    EqualizerTheme {
         SetupScreen(
             savedPlayers = dummyPlayers,
             activeStore = 1,

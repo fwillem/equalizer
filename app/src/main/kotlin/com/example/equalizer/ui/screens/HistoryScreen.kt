@@ -15,11 +15,11 @@ import androidx.compose.ui.unit.dp
 import com.example.equalizer.R
 import com.example.equalizer.clock.PartyResult
 import com.example.equalizer.clock.ui.PartyResultsListContent
-import com.example.equalizer.ui.components.NidoScreenScaffold
+import com.example.equalizer.ui.components.EqualizerScreenScaffold
 import com.example.equalizer.ui.components.VersionLabel
 import com.example.equalizer.ui.components.VersionOptions
 import com.example.equalizer.ui.preview.EqualizerPreview
-import com.example.equalizer.ui.theme.NidoTheme
+import com.example.equalizer.ui.theme.EqualizerTheme
 import com.example.equalizer.clock.PlayerId
 
 @Composable
@@ -60,7 +60,7 @@ fun HistoryScreen(
         )
     }
 
-    NidoScreenScaffold(
+    EqualizerScreenScaffold(
         cardInnerPaddingVertical = 8.dp,
         maxContentWidth = 700.dp,
         maxContentHeight = null
@@ -237,7 +237,7 @@ fun HistoryScreenPreview() {
             winner = PlayerId.A
         )
     )
-    NidoTheme {
+    EqualizerTheme {
         HistoryScreen(
             partyResults = dummyResults,
             activeStore = 1,

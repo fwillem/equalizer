@@ -12,7 +12,7 @@ import java.util.Locale
  * Note: all hard relaunches go through [hardRestartApp] for consistency.
  */
 object LocaleUtils {
-    private const val PREFS_NAME = "nido_prefs"
+    private const val PREFS_NAME = "equalizer_prefs"
     private const val KEY_LANGUAGE = "app_language"
 
     /**

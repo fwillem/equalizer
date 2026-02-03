@@ -4,7 +4,7 @@ package com.example.equalizer.events
  * AppDialogEvent
  *
  * Dialogs that are app-wide, regardless of the current screen.
- * These are consumed globally by NidoApp.
+ * These are consumed globally by EqualizerApp.
  */
 sealed interface AppDialogEvent {
 

@@ -7,7 +7,7 @@ object Constants {
     const val SPLASH_SCREEN_TIMEOUT = 4000L
 
     // APP CONSTANTS
-    const val DATASTORE_NAME = "nido_preferences"
+    const val DATASTORE_NAME = "equalizer_preferences"
     const val MAX_PARTY_RESULTS = 50
 
     // Defaults
@@ -20,5 +20,5 @@ object Constants {
     const val GAME_DEFAULT_POINT_LIMIT = 15
     const val GAME_MAX_POINT_LIMIT = 50
 
-    const val DB_NAME = "nido_game"
+    const val DB_NAME = "equalizer_game"
 }

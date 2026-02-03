@@ -4,7 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.equalizer.clock.PartyResult
-import com.example.equalizer.data.NidoPreferences
+import com.example.equalizer.data.EqualizerPreferences
 import com.example.equalizer.data.SavedPlayer
 import com.example.equalizer.data.model.PlayerType
 import com.example.equalizer.utils.Constants
@@ -41,7 +41,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     init {
         // Load DataStore values as soon as ViewModel is created!
         viewModelScope.launch {
-            NidoPreferences.playersFlow(context).collect { playersOrNull ->
+            EqualizerPreferences.playersFlow(context).collect { playersOrNull ->
                 if (playersOrNull == null) {
                     TRACE(INFO) { "No players found in DataStore. Using default players." }
                     _savedPlayers.value = listOf(
@@ -62,7 +62,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
 
         viewModelScope.launch {
-            NidoPreferences.pointLimitFlow(context).collect { limitOrNull ->
+            EqualizerPreferences.pointLimitFlow(context).collect { limitOrNull ->
                 if (limitOrNull == null) {
                     TRACE(INFO) { "No point limit found in DataStore. Using default pointLimit = ${Constants.GAME_DEFAULT_POINT_LIMIT}." }
                     _savedPointLimit.value = Constants.GAME_DEFAULT_POINT_LIMIT
@@ -74,7 +74,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
 
         viewModelScope.launch {
-            NidoPreferences.debugFlow(context).collect { debugOrNull ->
+            EqualizerPreferences.debugFlow(context).collect { debugOrNull ->
                 if (debugOrNull == null) {
                     TRACE(INFO) { "No debug found in DataStore. Using default debug = ${Debug()}." }
                     _savedDebug.value = Debug()
@@ -86,15 +86,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
 
         viewModelScope.launch {
-            NidoPreferences.activeHistoryStoreFlow(context).collect { store ->
+            EqualizerPreferences.activeHistoryStoreFlow(context).collect { store ->
                 _activeHistoryStore.value = store
                 // When store changes, re-boot the results flow
                 resultsJob?.cancel()
                 resultsJob = viewModelScope.launch {
-                    NidoPreferences.partyResultsFlow(context, store).collect { resultsOrNull ->
-                        if (resultsOrNull == null) {
+                    EqualizerPreferences.partyResultsFlow(context, store).collect { resultsOrNull ->
+                        if (resultsOrNull.isNullOrEmpty()) {
                             TRACE(INFO) { "No party results found in Store $store. Starting empty." }
                             _savedPartyResults.value = emptyList()
+
                         } else {
                             TRACE(DEBUG) { "Loaded party results from Store $store: ${resultsOrNull.size}" }
                             _savedPartyResults.value = resultsOrNull
@@ -108,7 +109,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun savePlayers(players: List<SavedPlayer>) {
         _savedPlayers.value = players
         viewModelScope.launch {
-            NidoPreferences.setPlayers(context, players)
+            EqualizerPreferences.setPlayers(context, players)
             TRACE(DEBUG) { "💾 Saved players: $players" }
         }
     }
@@ -116,7 +117,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun savePartyResults(partyResults: List<PartyResult>) {
         _savedPartyResults.value = partyResults
         viewModelScope.launch {
-            NidoPreferences.setPartyResults(context, _activeHistoryStore.value, partyResults)
+            EqualizerPreferences.setPartyResults(context, _activeHistoryStore.value, partyResults)
             TRACE(DEBUG) { "💾 Saved party results to Store ${_activeHistoryStore.value}: $partyResults" }
         }
     }
@@ -128,21 +129,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _savedPartyResults.value = newList
 
         viewModelScope.launch {
-            NidoPreferences.setPartyResults(context, _activeHistoryStore.value, newList)
+            EqualizerPreferences.setPartyResults(context, _activeHistoryStore.value, newList)
             TRACE(DEBUG) { "💾 Saved party result to Store ${_activeHistoryStore.value}. Total=${newList.size}" }
         }
     }
 
     fun saveActiveHistoryStore(store: Int) {
         viewModelScope.launch {
-            NidoPreferences.setActiveHistoryStore(context, store)
+            EqualizerPreferences.setActiveHistoryStore(context, store)
         }
     }
 
     fun savePointLimit(limit: Int) {
         _savedPointLimit.value = limit
         viewModelScope.launch {
-            NidoPreferences.setPointLimit(context, limit)
+            EqualizerPreferences.setPointLimit(context, limit)
             TRACE(DEBUG) { "💾 Saved pointLimit: $limit" }
         }
     }
@@ -150,7 +151,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun saveDebug(debug: Debug) {
         _savedDebug.value = debug
         viewModelScope.launch {
-            NidoPreferences.setDebug(context, debug)
+            EqualizerPreferences.setDebug(context, debug)
             TRACE(DEBUG) { "💾 Saved Debug: $debug" }
         }
     }

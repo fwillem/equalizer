@@ -14,7 +14,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.example.equalizer.ui.theme.NidoTheme
+import com.example.equalizer.ui.theme.EqualizerTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 
@@ -100,7 +100,7 @@ fun sampleIcons(): List<Pair<String, ImageVector>> = listOf(
 @Preview(showBackground = true, widthDp = 412, heightDp = 892, name = "Icon Gallery – Sample")
 @Composable
 private fun IconGalleryPreview() {
-    NidoTheme {
+    EqualizerTheme {
         IconGallery(
             icons = sampleIcons(),
             modifier = Modifier.fillMaxSize()

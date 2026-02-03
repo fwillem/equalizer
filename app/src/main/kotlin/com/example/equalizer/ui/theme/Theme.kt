@@ -12,7 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 
 // 🎨 Custom Game Colors
-object NidoColors {
+object EqualizerColors {
     val BackgroundDark = Color(0xFF1B1B1B)
     val BackgroundLight = Color(0xFFF5F5F5)
     val PrimaryText = Color.White
@@ -54,23 +54,23 @@ object NidoColors {
 
 // 🎨 Dark Mode Colors
 private val DarkColorScheme = darkColorScheme(
-    background = NidoColors.BackgroundDark,
-    surface = NidoColors.BackgroundDark,
-    onBackground = NidoColors.PrimaryText,
-    onSurface = NidoColors.PrimaryText
+    background = EqualizerColors.BackgroundDark,
+    surface = EqualizerColors.BackgroundDark,
+    onBackground = EqualizerColors.PrimaryText,
+    onSurface = EqualizerColors.PrimaryText
 )
 
 // 🎨 Light Mode Colors
 private val LightColorScheme = lightColorScheme(
-    background = NidoColors.BackgroundLight,
-    surface = NidoColors.BackgroundLight,
-    onBackground = NidoColors.SecondaryText,
-    onSurface = NidoColors.SecondaryText
+    background = EqualizerColors.BackgroundLight,
+    surface = EqualizerColors.BackgroundLight,
+    onBackground = EqualizerColors.SecondaryText,
+    onSurface = EqualizerColors.SecondaryText
 )
 
 // 🌙 Handles Light/Dark Themes
 @Composable
-fun NidoTheme(
+fun EqualizerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit

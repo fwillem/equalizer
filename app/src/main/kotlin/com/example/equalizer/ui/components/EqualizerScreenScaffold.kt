@@ -18,20 +18,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import com.example.equalizer.ui.preview.EqualizerPreview
-import com.example.equalizer.ui.theme.NidoColors
-import com.example.equalizer.ui.theme.NidoTheme
+import com.example.equalizer.ui.theme.EqualizerColors
+import com.example.equalizer.ui.theme.EqualizerTheme
 
 
 
 
 @Composable
-fun NidoScreenScaffold(
+fun EqualizerScreenScaffold(
     modifier: Modifier = Modifier,
-    outerBackground: Color = NidoColors.ScoreScreenBackground,
+    outerBackground: Color = EqualizerColors.ScoreScreenBackground,
     outerPaddingHorizontal: Dp = 16.dp,
     outerPaddingVertical: Dp = 16.dp,
-    cardBackground: Color = NidoColors.LandingMainBackground,
-    cardBorderColor: Color = NidoColors.LandingMainStroke,
+    cardBackground: Color = EqualizerColors.LandingMainBackground,
+    cardBorderColor: Color = EqualizerColors.LandingMainStroke,
     cardCornerRadius: Dp = 32.dp,
     cardBorderWidth: Dp = 2.dp,
     cardShadow: Dp = 8.dp,
@@ -92,11 +92,11 @@ fun NidoScreenScaffold(
 }
 
 
-@EqualizerPreview(name = "NidoScreenScaffold")
+@EqualizerPreview(name = "EqualizerScreenScaffold")
 @Composable
-fun NidoScreenScaffoldPreview() {
-    NidoTheme {
-        NidoScreenScaffold {
+fun EqualizerScreenScaffoldPreview() {
+    EqualizerTheme {
+        EqualizerScreenScaffold {
             // You are inside the BoxScope here!
             // Put sample content for your preview:
             Text(

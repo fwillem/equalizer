@@ -14,7 +14,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.equalizer.ui.AppScreen
-import com.example.equalizer.ui.theme.NidoTheme
+import com.example.equalizer.ui.theme.EqualizerTheme
 import com.example.equalizer.viewmodel.AppViewModel
 
 class MainActivity : ComponentActivity() {
@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
         val forceLanding = intent.getBooleanExtra("force_landing", false)
 
         setContent {
-            NidoTheme {
+            EqualizerTheme {
                 // AppViewModel handles global state (history, players)
                 val viewModel: AppViewModel = viewModel()
 

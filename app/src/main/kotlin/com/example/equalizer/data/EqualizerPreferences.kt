@@ -18,7 +18,7 @@ import kotlinx.serialization.json.Json
 // Extension property to get the DataStore instance
 val Context.dataStore by preferencesDataStore(name = DATASTORE_NAME)
 
-object NidoPreferences {
+object EqualizerPreferences {
     private val PLAYERS_KEY = stringPreferencesKey("players_json")
     private val POINT_LIMIT_KEY = intPreferencesKey("point_limit")
     private val DEBUG_KEY = stringPreferencesKey("debug")

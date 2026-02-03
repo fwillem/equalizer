@@ -19,7 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.equalizer.clock.PartyResult
 import com.example.equalizer.clock.PlayerId
-import com.example.equalizer.ui.theme.NidoTheme
+import com.example.equalizer.ui.theme.EqualizerTheme
 import androidx.compose.ui.draw.clipToBounds
 
 @Composable
@@ -274,7 +274,7 @@ fun HistoryGraphPreview() {
             totalDuration = 0, pausesDuration = 0, effectivePlayDuration = 0, aAvgMs = 0, bAvgMs = 0, aPlayMs = 0, bPlayMs = 0, aMoves = 0, bMoves = 0
         )
     )
-    NidoTheme {
+    EqualizerTheme {
         HistoryGraphContent(results = dummyResults)
     }
 }
