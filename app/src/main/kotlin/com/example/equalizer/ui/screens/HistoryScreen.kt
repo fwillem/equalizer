@@ -29,6 +29,7 @@ fun HistoryScreen(
     onSwitchStore: (Int) -> Unit,
     onBack: () -> Unit,
     onClearHistory: () -> Unit,
+    onDeletePartyResult: (PartyResult) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showClearConfirmation by remember { mutableStateOf(false) }
@@ -88,7 +89,10 @@ fun HistoryScreen(
                     .fillMaxWidth()
             ) {
                 if (selectedTabIndex == 0) {
-                    PartyResultsListContent(results = partyResults)
+                    PartyResultsListContent(
+                        results = partyResults,
+                        onDelete = onDeletePartyResult
+                    )
                 } else {
                     com.example.equalizer.ui.components.HistoryGraphContent(results = partyResults)
                 }

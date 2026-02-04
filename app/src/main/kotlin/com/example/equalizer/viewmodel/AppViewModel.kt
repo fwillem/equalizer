@@ -160,4 +160,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             TRACE(DEBUG) { "💾 Saved Debug: $debug" }
         }
     }
+
+    fun deletePartyResult(result: PartyResult) {
+        val currentList = _savedPartyResults.value
+        val newList = currentList.filter { it.partyDateMs != result.partyDateMs }
+        _savedPartyResults.value = newList
+        
+        viewModelScope.launch {
+            EqualizerPreferences.setPartyResults(context, _activeHistoryStore.value, newList)
+            TRACE(DEBUG) { "🗑️ Deleted party result. New Total=${newList.size}" }
+        }
+    }
 }

@@ -21,6 +21,7 @@ import com.example.equalizer.clock.PartyResult
 import com.example.equalizer.clock.PlayerId
 import java.text.SimpleDateFormat
 import java.util.*
+import androidx.compose.material.icons.filled.Delete
 
 @Composable
 fun PartyResultsListDialog(
@@ -67,9 +68,11 @@ fun PartyResultsListDialog(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PartyResultsListContent(
-    results: List<PartyResult>
+    results: List<PartyResult>,
+    onDelete: ((PartyResult) -> Unit)? = null
 ) {
     if (results.isEmpty()) {
         Box(
@@ -90,8 +93,45 @@ fun PartyResultsListContent(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(results.sortedByDescending { it.partyDateMs }) { result ->
-                PartyResultItem(result)
+            items(
+                items = results.sortedByDescending { it.partyDateMs },
+                key = { it.partyDateMs } // Assuming timestamp is unique enough for key
+            ) { result ->
+                if (onDelete != null) {
+                    val dismissState = rememberSwipeToDismissBoxState(
+                        confirmValueChange = {
+                            if (it == SwipeToDismissBoxValue.EndToStart) {
+                                onDelete(result)
+                                return@rememberSwipeToDismissBoxState true
+                            }
+                            false
+                        }
+                    )
+                    SwipeToDismissBox(
+                        state = dismissState,
+                        backgroundContent = {
+                            val color = MaterialTheme.colorScheme.errorContainer
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(color)
+                                    .padding(horizontal = 20.dp),
+                                contentAlignment = Alignment.CenterEnd
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = "Delete",
+                                    tint = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                            }
+                        },
+                        enableDismissFromStartToEnd = false
+                    ) {
+                        PartyResultItem(result)
+                    }
+                } else {
+                    PartyResultItem(result)
+                }
             }
         }
     }

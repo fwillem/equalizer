@@ -96,6 +96,10 @@ fun EqualizerApp(
                         TRACE(com.example.equalizer.utils.TraceLogLevel.DEBUG) { "Clearing game history in store $activeStore..." }
                         viewModel.savePartyResults(emptyList())
                     },
+                    onDeletePartyResult = { result ->
+                        TRACE(com.example.equalizer.utils.TraceLogLevel.DEBUG) { "Deleting party result from store $activeStore" }
+                        viewModel.deletePartyResult(result)
+                    },
                     modifier = modifier.padding(innerPadding)
                 )
             }
