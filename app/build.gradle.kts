@@ -1,26 +1,25 @@
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
-
-import java.io.ByteArrayOutputStream
-        import java.time.LocalDateTime
-        import java.time.format.DateTimeFormatter
 
 /**
  * Run a command and return its stdout (trimmed).
  * If the command fails or produces nothing, returns an empty string.
  */
 fun execAndGetStdout(vararg cmd: String): String {
-    val stdout = ByteArrayOutputStream()
-    exec {
-        commandLine(*cmd)
-        standardOutput = stdout
-        isIgnoreExitValue = true
+    return try {
+        val process = ProcessBuilder(*cmd)
+            .redirectErrorStream(true)
+            .start()
+        process.inputStream.bufferedReader().readText().trim()
+    } catch (_: Exception) {
+        ""
     }
-    return stdout.toString().trim()
 }
 
 // Try to read the most recent tag; if none, fall back to short SHA
@@ -55,12 +54,13 @@ val releaseVersionCode: Int = versionCodeFromName(releaseVersionName)
 
 android {
     namespace = "com.example.equalizer"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.example.equalizer"
         minSdk = 25
-        targetSdk = 35
+        targetSdk = 36
+        // versionCode = 20500
         versionCode = releaseVersionCode
         versionName = gitTag
 
@@ -86,19 +86,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-    kotlinOptions {
-        jvmTarget = "11"
-    }
+
     buildFeatures {
         compose = true
-    }
-
-    sourceSets {
-        getByName("main") {
-            kotlin.srcDirs("src/main/kotlin")
-            res.srcDirs("src/main/res")
-            assets.srcDirs("src/main/assets")
-        }
+        resValues = true
     }
 
     lint {
