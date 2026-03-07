@@ -30,11 +30,12 @@ fun HistoryScreen(
     onBack: () -> Unit,
     onClearHistory: () -> Unit,
     onDeletePartyResult: (PartyResult) -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    initialTabIndex: Int = 0 // <-- Added this to allow previews to control the starting tab!
 ) {
     var showClearConfirmation by remember { mutableStateOf(false) }
-    var selectedTabIndex by remember { mutableStateOf(0) }
-    
+    var selectedTabIndex by remember { mutableStateOf(initialTabIndex) }
+
     // Rectangle shape for buttons
     val buttonShape = RoundedCornerShape(8.dp)
 
@@ -211,39 +212,92 @@ fun HistoryScreen(
                 }
             }
         }
-        
     }
 }
 
-@EqualizerPreview(name = "HistoryScreen")
-@Composable
-fun HistoryScreenPreview() {
-    val dummyResults = listOf(
-        PartyResult(
-            partyDateMs = System.currentTimeMillis() - 3600000,
-            aPlayName = "Alice",
-            bPlayName = "Bob",
-            totalDuration = 300000,
-            pausesDuration = 0,
-            effectivePlayDuration = 300000,
-            aAvgMs = 5000,
-            bAvgMs = 6000,
-            aPlayMs = 140000,
-            bPlayMs = 160000,
-            aMoves = 30,
-            bMoves = 29,
-            aScore = 15,
-            bScore = 10,
-            winner = PlayerId.A
-        )
+// --- PREVIEWS ---
+
+// Dummy data shared across both previews
+private val dummyResults = listOf(
+    PartyResult(
+        partyDateMs = System.currentTimeMillis() - 3600000,
+        aPlayName = "Alice",
+        bPlayName = "Bob",
+        totalDuration = 300000,
+        pausesDuration = 0,
+        effectivePlayDuration = 300000,
+        aAvgMs = 5000,
+        bAvgMs = 6000,
+        aPlayMs = 140000,
+        bPlayMs = 160000,
+        aMoves = 30,
+        bMoves = 29,
+        aScore = 180,
+        bScore = 155,
+        winner = PlayerId.A
+    ),
+    PartyResult(
+        partyDateMs = System.currentTimeMillis() - 3600000,
+        aPlayName = "Alice",
+        bPlayName = "Bob",
+        totalDuration = 300000,
+        pausesDuration = 0,
+        effectivePlayDuration = 300000,
+        aAvgMs = 5000,
+        bAvgMs = 6000,
+        aPlayMs = 140000,
+        bPlayMs = 160000,
+        aMoves = 30,
+        bMoves = 29,
+        aScore = 150,
+        bScore = 165,
+        winner = PlayerId.B
+    ),
+    PartyResult(
+        partyDateMs = System.currentTimeMillis() - 3600000,
+        aPlayName = "Alice",
+        bPlayName = "Bob",
+        totalDuration = 300000,
+        pausesDuration = 0,
+        effectivePlayDuration = 300000,
+        aAvgMs = 5000,
+        bAvgMs = 6000,
+        aPlayMs = 140000,
+        bPlayMs = 160000,
+        aMoves = 30,
+        bMoves = 29,
+        aScore = 140,
+        bScore = 170,
+        winner = PlayerId.B
     )
+)
+
+@EqualizerPreview(name = "HistoryScreen_List")
+@Composable
+fun HistoryScreenListPreview() {
     EqualizerTheme {
         HistoryScreen(
             partyResults = dummyResults,
             activeStore = 1,
             onSwitchStore = {},
             onBack = {},
-            onClearHistory = {}
+            onClearHistory = {},
+            initialTabIndex = 0 // Renders the List view
+        )
+    }
+}
+
+@EqualizerPreview(name = "HistoryScreen_Graph")
+@Composable
+fun HistoryScreenGraphPreview() {
+    EqualizerTheme {
+        HistoryScreen(
+            partyResults = dummyResults,
+            activeStore = 1,
+            onSwitchStore = {},
+            onBack = {},
+            onClearHistory = {},
+            initialTabIndex = 1 // Renders the Graph view!
         )
     }
 }

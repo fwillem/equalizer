@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -21,6 +22,7 @@ import com.example.equalizer.clock.PartyResult
 import com.example.equalizer.clock.PlayerId
 import com.example.equalizer.ui.theme.EqualizerTheme
 import androidx.compose.ui.draw.clipToBounds
+import kotlin.math.abs
 
 @Composable
 fun HistoryGraphContent(
@@ -50,29 +52,41 @@ fun HistoryGraphContent(
     var scale by remember { mutableStateOf(1f) }
     var offsetX by remember { mutableStateOf(0f) }
 
-    Column(
+    // On réduit drastiquement le padding vertical externe pour gagner de la place en haut et en bas
+    Row(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        // Graph area
+        // Légende sur la gauche
+        Column(
+            modifier = Modifier.padding(end = 12.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.Start
+        ) {
+            LegendItem(
+                name = results.firstOrNull()?.aPlayName ?: com.example.equalizer.utils.Constants.DEFAULT_LOCAL_PLAYER_NAME,
+                color = colorA
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            LegendItem(
+                name = results.firstOrNull()?.bPlayName ?: com.example.equalizer.utils.Constants.DEFAULT_SECOND_PLAYER_NAME,
+                color = colorB
+            )
+        }
+
+        // Zone du Graphique
         Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth()
-                .clipToBounds() // Ensure drawing doesn't leak
+                .fillMaxHeight()
+                .clipToBounds()
                 .pointerInput(Unit) {
                     detectTransformGestures { _, pan, zoom, _ ->
                         scale *= zoom
-                        // Limit scale
                         scale = scale.coerceIn(1f, 10f)
-                        
-                        // Apply pan, but simple addition might drift if zoomed. 
-                        // For a simple list graph, dragging X is the main thing.
                         offsetX += pan.x
-                        
-                        // Optional: constrain offsetX so we don't scroll too far away?
-                        // For now, free scroll is easiest to implement robustly without knowing exact widths ahead of time.
                     }
                 }
         ) {
@@ -84,19 +98,6 @@ fun HistoryGraphContent(
                 offsetX = offsetX,
                 modifier = Modifier.fillMaxSize()
             )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Legend
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            LegendItem(name = results.firstOrNull()?.aPlayName ?: com.example.equalizer.utils.Constants.DEFAULT_LOCAL_PLAYER_NAME, color = colorA)
-            Spacer(modifier = Modifier.width(24.dp))
-            LegendItem(name = results.firstOrNull()?.bPlayName ?: com.example.equalizer.utils.Constants.DEFAULT_SECOND_PLAYER_NAME, color = colorB)
         }
     }
 }
@@ -110,19 +111,50 @@ fun ScoreCanvas(
     offsetX: Float,
     modifier: Modifier = Modifier
 ) {
-    val maxScore = (results.maxOfOrNull { maxOf(it.aScore, it.bScore) } ?: 20).coerceAtLeast(10)
+    // Mathématiques de la plage dynamique (identique)
+    val dataMax = results.maxOfOrNull { maxOf(it.aScore, it.bScore) }?.toFloat() ?: 20f
+    val dataMin = results.minOfOrNull { minOf(it.aScore, it.bScore) }?.toFloat() ?: 0f
 
-    // Pre-convert colors for paint
+    var yMin = dataMin
+    var yMax = dataMax
+    var range = yMax - yMin
+
+    if (range == 0f) {
+        range = 10f
+        yMin -= 5f
+        yMax += 5f
+    } else {
+        // Marge mathématique réduite à 5%
+        val padding = range * 0.05f
+        yMin -= padding
+        yMax += padding
+        range = yMax - yMin
+    }
+
     val argbA = colorA.toArgb()
     val argbB = colorB.toArgb()
 
-    // Create and remember Paint objects to avoid allocation in onDraw
+    // NOUVELLE COULEUR POUR L'ÉCART : Un gris foncé uni pour une clarté maximale
+    val argbGapText = Color.DarkGray.toArgb()
+
+    // Paints pour scores et dates
     val textPaint = remember {
         android.graphics.Paint().apply {
-            textSize = 30f // approx 12sp, consider using density to scale
+            textSize = 30f // approx 12sp
             textAlign = android.graphics.Paint.Align.LEFT
             isAntiAlias = true
             typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+    }
+
+    // Paint dédié à l'écart (MODIFIÉ : Plus grand et gris foncé uni)
+    val gapPaint = remember(argbGapText) { // Add color to remember key
+        android.graphics.Paint().apply {
+            textSize = 36f // MODIFIÉ : "Plus gros encore" (est maintenant plus grand que les scores)
+            textAlign = android.graphics.Paint.Align.LEFT
+            isAntiAlias = true
+            color = argbGapText // MODIFIÉ : "Plus clair aussi" (gris foncé uni)
+            typeface = android.graphics.Typeface.DEFAULT
         }
     }
 
@@ -131,78 +163,84 @@ fun ScoreCanvas(
     Canvas(modifier = modifier) {
         val width = size.width
         val height = size.height
-        val padding = 20.dp.toPx()
-        val leftPadding = 40.dp.toPx() // Increased for rotated label start
-        val bottomPadding = 60.dp.toPx() // More space for rotated format
-        val graphWidth = width - leftPadding - padding
-        val graphHeight = height - padding - bottomPadding
 
-        // Draw axes (Fixed)
-        // Draw axes (Fixed)
+        // Paddings physiques réduits (identique)
+        val topPadding = 15.dp.toPx()
+        val bottomPadding = 35.dp.toPx() // Axe X beaucoup plus bas
+        val startPadding = 50.dp.toPx()
+        val endPadding = 50.dp.toPx()
+
+        val graphWidth = width - startPadding - endPadding
+        val graphHeight = height - topPadding - bottomPadding
+
         // X-Axis
         drawLine(
             color = Color.Gray,
-            start = Offset(leftPadding, height - bottomPadding),
-            end = Offset(width - padding, height - bottomPadding),
-            strokeWidth = 2f
-        )
-        // Y-Axis
-        drawLine(
-            color = Color.Gray,
-            start = Offset(leftPadding, padding),
-            end = Offset(leftPadding, height - bottomPadding),
+            start = Offset(startPadding, height - bottomPadding),
+            end = Offset(width - endPadding, height - bottomPadding),
             strokeWidth = 2f
         )
 
-        val pointRadius = 6.dp.toPx() // slightly larger
-        val textOffset = 20f
+        val pointRadius = 6.dp.toPx()
+        val dashedEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+
+        // Définition de l'épaisseur de la ligne de connexion renforcée (identique)
+        val connectorStrokeWidth = 2.dp.toPx()
 
         results.forEachIndexed { index, result ->
-            // Calculate base X position (0..1 range within graph width)
             val relX = if (results.size > 1) index.toFloat() / (results.size - 1) else 0.5f
-            
-            // Apply zoom and pan
             val xGraph = relX * graphWidth
             val xTransformed = xGraph * scale + offsetX
-            
-            val x = leftPadding + xTransformed
-            
-            // Y coordinates
-            val yA = height - bottomPadding - (result.aScore.toFloat() / maxScore * graphHeight)
-            val yB = height - bottomPadding - (result.bScore.toFloat() / maxScore * graphHeight)
+            val x = startPadding + xTransformed
 
-            // Only draw if within visible bounds
+            // Y CALCULATIONS
+            val yA = height - bottomPadding - ((result.aScore - yMin) / range * graphHeight)
+            val yB = height - bottomPadding - ((result.bScore - yMin) / range * graphHeight)
+
             if (x >= 0 && x <= width) {
-                // Player A
+
+                // Dessiner la ligne de connexion EN POINTILLÉS ET ÉPAISSEUR RENFORCÉE (identique)
+                drawLine(
+                    color = Color.Gray.copy(alpha = 0.5f),
+                    start = Offset(x, yA),
+                    end = Offset(x, yB),
+                    strokeWidth = connectorStrokeWidth,
+                    pathEffect = dashedEffect
+                )
+
+                // Player A Dot
                 drawCircle(color = colorA, radius = pointRadius, center = Offset(x, yA))
-                
-                // Player B
+                // Player B Dot
                 drawCircle(color = colorB, radius = pointRadius, center = Offset(x, yB))
-                
+
                 drawIntoCanvas { canvas ->
-                    // Draw scores
+                    // Draw scores (identique)
                     textPaint.color = argbA
                     textPaint.textAlign = android.graphics.Paint.Align.LEFT
-                    canvas.nativeCanvas.drawText(result.aScore.toString(), x + pointRadius, yA - pointRadius, textPaint)
+                    canvas.nativeCanvas.drawText(result.aScore.toString(), x + pointRadius + 5f, yA - pointRadius, textPaint)
 
                     textPaint.color = argbB
-                    canvas.nativeCanvas.drawText(result.bScore.toString(), x + pointRadius, yB - pointRadius, textPaint)
-                    
-                    // Draw Date Label
+                    canvas.nativeCanvas.drawText(result.bScore.toString(), x + pointRadius + 5f, yB - pointRadius, textPaint)
+
+                    // --- Dessiner le chiffre de l'écart au milieu de la ligne ---
+                    val yMiddle = (yA + yB) / 2f
+                    val gap = abs(result.aScore - result.bScore)
+                    // Dessiné légèrement décalé à droite pour ne pas chevaucher la ligne, verticalement centré
+                    canvas.nativeCanvas.drawText(gap.toString(), x + pointRadius + 5f, yMiddle, gapPaint)
+
+                    // Draw Date Label (identique)
                     val dateStr = dateFormat.format(java.util.Date(result.partyDateMs))
                     textPaint.color = android.graphics.Color.BLACK
-                    textPaint.textSize = 24f // Smaller for axis labels
+                    textPaint.textSize = 24f
                     textPaint.textAlign = android.graphics.Paint.Align.RIGHT
-                    
+
                     canvas.save()
-                    // Rotate for diagonal text
                     canvas.translate(x, height - bottomPadding + 15f)
                     canvas.rotate(-45f)
                     canvas.nativeCanvas.drawText(dateStr, 0f, 0f, textPaint)
                     canvas.restore()
-                    
-                    // Reset text size for next loop (though we reset it inside)
-                    textPaint.textSize = 30f 
+
+                    textPaint.textSize = 30f
                 }
             }
         }
@@ -224,7 +262,7 @@ fun LegendItem(name: String, color: Color) {
     }
 }
 
-@Preview(showBackground = true, widthDp = 400, heightDp = 600)
+@Preview(showBackground = true, widthDp = 800, heightDp = 400)
 @Composable
 fun HistoryGraphPreview() {
     val dummyResults = listOf(
@@ -232,45 +270,27 @@ fun HistoryGraphPreview() {
             partyDateMs = System.currentTimeMillis() - 86400000 * 5,
             aPlayName = "Alice",
             bPlayName = "Bob",
-            aScore = 10,
-            bScore = 15,
-            winner = PlayerId.B,
+            aScore = 180,
+            bScore = 155,
+            winner = PlayerId.A,
             totalDuration = 0, pausesDuration = 0, effectivePlayDuration = 0, aAvgMs = 0, bAvgMs = 0, aPlayMs = 0, bPlayMs = 0, aMoves = 0, bMoves = 0
         ),
         PartyResult(
             partyDateMs = System.currentTimeMillis() - 86400000 * 4,
             aPlayName = "Alice",
             bPlayName = "Bob",
-            aScore = 12,
-            bScore = 8,
-            winner = PlayerId.A,
+            aScore = 170,
+            bScore = 162,
+            winner = PlayerId.B,
             totalDuration = 0, pausesDuration = 0, effectivePlayDuration = 0, aAvgMs = 0, bAvgMs = 0, aPlayMs = 0, bPlayMs = 0, aMoves = 0, bMoves = 0
         ),
         PartyResult(
             partyDateMs = System.currentTimeMillis() - 86400000 * 3,
             aPlayName = "Alice",
             bPlayName = "Bob",
-            aScore = 15,
-            bScore = 15,
-            winner = PlayerId.A,
-            totalDuration = 0, pausesDuration = 0, effectivePlayDuration = 0, aAvgMs = 0, bAvgMs = 0, aPlayMs = 0, bPlayMs = 0, aMoves = 0, bMoves = 0
-        ),
-        PartyResult(
-            partyDateMs = System.currentTimeMillis() - 86400000 * 2,
-            aPlayName = "Alice",
-            bPlayName = "Bob",
-            aScore = 8,
-            bScore = 12,
+            aScore = 150,
+            bScore = 165,
             winner = PlayerId.B,
-            totalDuration = 0, pausesDuration = 0, effectivePlayDuration = 0, aAvgMs = 0, bAvgMs = 0, aPlayMs = 0, bPlayMs = 0, aMoves = 0, bMoves = 0
-        ),
-        PartyResult(
-            partyDateMs = System.currentTimeMillis() - 86400000 * 1,
-            aPlayName = "Alice",
-            bPlayName = "Bob",
-            aScore = 18,
-            bScore = 10,
-            winner = PlayerId.A,
             totalDuration = 0, pausesDuration = 0, effectivePlayDuration = 0, aAvgMs = 0, bAvgMs = 0, aPlayMs = 0, bPlayMs = 0, aMoves = 0, bMoves = 0
         )
     )
