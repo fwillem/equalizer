@@ -111,9 +111,16 @@ fun ScoreCanvas(
     offsetX: Float,
     modifier: Modifier = Modifier
 ) {
+    val averageAScore = results.sumOf { it.aScore }.toFloat() / results.size
+    val averageBScore = results.sumOf { it.bScore }.toFloat() / results.size
+
     // Mathématiques de la plage dynamique (identique)
     val dataMax = results.maxOfOrNull { maxOf(it.aScore, it.bScore) }?.toFloat() ?: 20f
-    val dataMin = results.minOfOrNull { minOf(it.aScore, it.bScore) }?.toFloat() ?: 0f
+    val dataMin = minOf(
+        results.minOfOrNull { minOf(it.aScore, it.bScore) }?.toFloat() ?: 0f,
+        averageAScore,
+        averageBScore
+    )
 
     var yMin = dataMin
     var yMax = dataMax
@@ -185,9 +192,61 @@ fun ScoreCanvas(
 
         val pointRadius = 6.dp.toPx()
         val dashedEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+        val averageStrokeWidth = 1.dp.toPx() // Thinner stroke
+        val averageDashedEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 5f), 0f)
+
+        fun scoreToY(score: Float): Float =
+            height - bottomPadding - ((score - yMin) / range * graphHeight)
 
         // Définition de l'épaisseur de la ligne de connexion renforcée (identique)
         val connectorStrokeWidth = 2.dp.toPx()
+
+        // Lignes de moyenne, dessinées dans le fond du nuage de points.
+        drawLine(
+            color = colorA.copy(alpha = 0.75f),
+            start = Offset(startPadding, scoreToY(averageAScore)),
+            end = Offset(width - endPadding, scoreToY(averageAScore)),
+            strokeWidth = averageStrokeWidth,
+            pathEffect = averageDashedEffect
+        )
+        drawLine(
+            color = colorB.copy(alpha = 0.75f),
+            start = Offset(startPadding, scoreToY(averageBScore)),
+            end = Offset(width - endPadding, scoreToY(averageBScore)),
+            strokeWidth = averageStrokeWidth,
+            pathEffect = averageDashedEffect
+        )
+
+        // Ligne continue représentant la moyenne de chaque partie
+        val matchAveragePath = androidx.compose.ui.graphics.Path()
+        var hasValidPath = false
+        results.forEachIndexed { index, result ->
+            val relX = if (results.size > 1) index.toFloat() / (results.size - 1) else 0.5f
+            val xGraph = relX * graphWidth
+            val xTransformed = xGraph * scale + offsetX
+            val x = startPadding + xTransformed
+
+            val avgScore = (result.aScore + result.bScore) / 2f
+            val yAvg = scoreToY(avgScore)
+
+            if (!hasValidPath) {
+                matchAveragePath.moveTo(x, yAvg)
+                hasValidPath = true
+            } else {
+                matchAveragePath.lineTo(x, yAvg)
+            }
+        }
+        
+        if (hasValidPath) {
+            drawPath(
+                path = matchAveragePath,
+                color = Color.DarkGray.copy(alpha = 0.75f),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = averageStrokeWidth,
+                    pathEffect = averageDashedEffect
+                )
+            )
+        }
 
         results.forEachIndexed { index, result ->
             val relX = if (results.size > 1) index.toFloat() / (results.size - 1) else 0.5f
