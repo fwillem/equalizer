@@ -164,8 +164,10 @@ fun ScoreCanvas(
         val width = size.width
         val height = size.height
 
-        // Paddings physiques réduits (identique)
-        val topPadding = 15.dp.toPx()
+        val cumulativeScoreY = gapPaint.textSize + 4.dp.toPx()
+
+        // Paddings physiques réduits, avec un espace supérieur pour les scores cumulés
+        val topPadding = cumulativeScoreY + 10.dp.toPx()
         val bottomPadding = 35.dp.toPx() // Axe X beaucoup plus bas
         val startPadding = 50.dp.toPx()
         val endPadding = 50.dp.toPx()
@@ -214,19 +216,29 @@ fun ScoreCanvas(
                 drawCircle(color = colorB, radius = pointRadius, center = Offset(x, yB))
 
                 drawIntoCanvas { canvas ->
+                    val scoreLabelX = x + pointRadius + 5f
+                    val gapLabelX = x + pointRadius + 5f
+                    val cumulativeLabelX = x
+
                     // Draw scores (identique)
                     textPaint.color = argbA
                     textPaint.textAlign = android.graphics.Paint.Align.LEFT
-                    canvas.nativeCanvas.drawText(result.aScore.toString(), x + pointRadius + 5f, yA - pointRadius, textPaint)
+                    canvas.nativeCanvas.drawText(result.aScore.toString(), scoreLabelX, yA - pointRadius, textPaint)
 
                     textPaint.color = argbB
-                    canvas.nativeCanvas.drawText(result.bScore.toString(), x + pointRadius + 5f, yB - pointRadius, textPaint)
+                    canvas.nativeCanvas.drawText(result.bScore.toString(), scoreLabelX, yB - pointRadius, textPaint)
 
                     // --- Dessiner le chiffre de l'écart au milieu de la ligne ---
                     val yMiddle = (yA + yB) / 2f
                     val gap = abs(result.aScore - result.bScore)
                     // Dessiné légèrement décalé à droite pour ne pas chevaucher la ligne, verticalement centré
-                    canvas.nativeCanvas.drawText(gap.toString(), x + pointRadius + 5f, yMiddle, gapPaint)
+                    gapPaint.textAlign = android.graphics.Paint.Align.LEFT
+                    canvas.nativeCanvas.drawText(gap.toString(), gapLabelX, yMiddle, gapPaint)
+
+                    // Draw cumulative score at a fixed height near the top of the graph.
+                    val cumulativeScore = result.aScore + result.bScore
+                    gapPaint.textAlign = android.graphics.Paint.Align.CENTER
+                    canvas.nativeCanvas.drawText(cumulativeScore.toString(), cumulativeLabelX, cumulativeScoreY, gapPaint)
 
                     // Draw Date Label (identique)
                     val dateStr = dateFormat.format(java.util.Date(result.partyDateMs))

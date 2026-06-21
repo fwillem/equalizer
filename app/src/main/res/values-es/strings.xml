@@ -8,7 +8,7 @@
     <string name="player_left">Jugador abandonó</string>
     <string name="has_left_the_game">%1$s ha abandonado la partida.</string>
     <string name="ok">OK</string>
-    <string name="quit_game">¿Quieres salir del juego ?</string>
+    <string name="quit_game">¿Quieres salir de la aplicación?</string>
     <string name="do_you_really_want_to_quit">¿Realmente quieres salir ?</string>
     <string name="yes">SÍ</string>
     <string name="won_this_round">¡%1$s ganó esta ronda !</string>
